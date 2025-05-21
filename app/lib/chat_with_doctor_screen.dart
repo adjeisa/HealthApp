@@ -1,0 +1,148 @@
+import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+
+class ChatWithDoctorScreen extends StatefulWidget {
+  final String doctorId;
+  final String doctorName;
+
+  const ChatWithDoctorScreen({
+    super.key,
+    required this.doctorId,
+    required this.doctorName,
+  });
+
+  @override
+  State<ChatWithDoctorScreen> createState() => _ChatWithDoctorScreenState();
+}
+
+class _ChatWithDoctorScreenState extends State<ChatWithDoctorScreen> {
+  final TextEditingController _controller = TextEditingController();
+  final user = FirebaseAuth.instance.currentUser;
+
+  String get chatId => '${user?.uid}_${widget.doctorId}';
+
+  Future<bool> _doctorExists() async {
+    final doc =
+        await FirebaseFirestore.instance
+            .collection('doctors')
+            .doc(widget.doctorId)
+            .get();
+    return doc.exists;
+  }
+
+  void _sendMessage() async {
+    if (_controller.text.trim().isEmpty || user == null) return;
+    // Double-check doctor exists before sending
+    if (!await _doctorExists()) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Doctor not found.')));
+      return;
+    }
+    await FirebaseFirestore.instance
+        .collection('chats')
+        .doc(chatId)
+        .collection('messages')
+        .add({
+          'text': _controller.text.trim(),
+          'createdAt': Timestamp.now(),
+          'userId': user!.uid,
+          'userEmail': user!.email,
+          'role': 'patient',
+        });
+    _controller.clear();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<bool>(
+      future: _doctorExists(),
+      builder: (context, snapshot) {
+        if (!snapshot.hasData) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        if (!snapshot.data!) {
+          return const Scaffold(body: Center(child: Text('Doctor not found.')));
+        }
+        // Doctor exists, show chat UI
+        return Scaffold(
+          appBar: AppBar(
+            title: Text('Chat with ${widget.doctorName}'),
+            backgroundColor: const Color(0xFF4e8ef7),
+          ),
+          body: Column(
+            children: [
+              Expanded(
+                child: StreamBuilder<QuerySnapshot>(
+                  stream:
+                      FirebaseFirestore.instance
+                          .collection('chats')
+                          .doc(chatId)
+                          .collection('messages')
+                          .orderBy('createdAt', descending: true)
+                          .snapshots(),
+                  builder: (ctx, snapshot) {
+                    if (!snapshot.hasData) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
+                    final docs = snapshot.data!.docs;
+                    return ListView.builder(
+                      reverse: true,
+                      itemCount: docs.length,
+                      itemBuilder: (ctx, idx) {
+                        final data = docs[idx].data() as Map<String, dynamic>;
+                        final isMe = data['userId'] == user?.uid;
+                        return Align(
+                          alignment:
+                              isMe
+                                  ? Alignment.centerRight
+                                  : Alignment.centerLeft,
+                          child: Container(
+                            margin: const EdgeInsets.symmetric(
+                              vertical: 4,
+                              horizontal: 8,
+                            ),
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: isMe ? Colors.blue[100] : Colors.grey[200],
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(data['text'] ?? ''),
+                          ),
+                        );
+                      },
+                    );
+                  },
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(8.0),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _controller,
+                        decoration: const InputDecoration(
+                          hintText: 'Type your message...',
+                          border: OutlineInputBorder(),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    IconButton(
+                      icon: const Icon(Icons.send, color: Color(0xFF4e8ef7)),
+                      onPressed: _sendMessage,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}

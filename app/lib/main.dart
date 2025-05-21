@@ -1,0 +1,108 @@
+import 'package:app/my_appointment_screen_p.dart';
+import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+import 'splash_screen.dart';
+import 'onboarding_screen.dart';
+import 'login_screen.dart';
+import 'signup_screen.dart';
+import 'patient_dashboard_screen.dart';
+import 'doctor_dashboard_screen.dart';
+import 'profile_screen.dart';
+import 'book_appointment_screen.dart';
+import 'chat_with_doctor_screen.dart';
+import 'doctor_appointments_screen.dart';
+
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp();
+
+  runApp(const MyApp());
+}
+
+class MyApp extends StatelessWidget {
+  const MyApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'Health App',
+      theme: ThemeData(
+        primarySwatch: Colors.blue,
+        scaffoldBackgroundColor: const Color(0xFFF5F9FF),
+      ),
+      home: const AuthGate(),
+      routes: {
+        '/onboarding': (_) => const OnboardingScreen(),
+        '/login': (_) => const LoginScreen(),
+        '/signup': (_) => const SignupScreen(),
+        '/patient_dashboard': (_) => const PatientDashboardScreen(),
+        '/doctor_dashboard': (_) => const DoctorDashboardScreen(),
+        '/profile': (_) => const ProfileScreen(),
+        '/book_appointment': (_) => const BookAppointmentScreen(),
+        '/my_appointments': (_) => const MyAppointmentsScreen(),
+        '/chat_with_doctor':
+            (context) => ChatWithDoctorScreen(
+              doctorId: '', // TODO: Provide actual doctorId here
+              doctorName: '', // TODO: Provide actual doctorName here
+            ),
+        '/doctor_appointments': (_) => const DoctorAppointmentsScreen(),
+      },
+    );
+  }
+}
+
+/// Decides which screen to show based on authentication & user role
+class AuthGate extends StatelessWidget {
+  const AuthGate({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<User?>(
+      stream: FirebaseAuth.instance.authStateChanges(),
+      builder: (ctx, authSnap) {
+        // Still initializing
+        if (authSnap.connectionState == ConnectionState.waiting) {
+          return const SplashScreen();
+        }
+
+        final user = authSnap.data;
+        if (user == null) {
+          // Not signed in → start splash→onboarding→login flow
+          return const SplashScreen();
+        }
+
+        // Signed in → fetch role from Firestore
+        return FutureBuilder<DocumentSnapshot>(
+          future:
+              FirebaseFirestore.instance
+                  .collection('users')
+                  .doc(user.uid)
+                  .get(),
+          builder: (ctx, roleSnap) {
+            if (roleSnap.connectionState == ConnectionState.waiting) {
+              return const SplashScreen();
+            }
+            if (!roleSnap.hasData || !roleSnap.data!.exists) {
+              // No user doc → fall back to login (or signup)
+              return const LoginScreen();
+            }
+
+            final data = roleSnap.data!.data() as Map<String, dynamic>;
+            final role = data['role'] as String? ?? 'Patient';
+
+            // Route based on role
+            if (role == 'Doctor') {
+              return const DoctorDashboardScreen();
+            } else {
+              return const PatientDashboardScreen();
+            }
+          },
+        );
+      },
+    );
+  }
+}

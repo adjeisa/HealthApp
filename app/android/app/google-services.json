@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "902384140803",
+    "project_id": "healthbridgeapp-2398a",
+    "storage_bucket": "healthbridgeapp-2398a.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:902384140803:android:259cea69355cdf46814436",
+        "android_client_info": {
+          "package_name": "com.example.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCZNpGzvaOUWLMiv5qt-Y1LuAZ3fQmsCCw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
