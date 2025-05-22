@@ -1,3 +1,4 @@
+import 'package:app/doctor_selection_screen.dart';
 import 'package:app/login_screen.dart';
 import 'package:app/my_appointment_screen_p.dart';
 import 'package:flutter/material.dart';
@@ -6,7 +7,6 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'profile_screen.dart';
 import 'book_appointment_screen.dart';
-import 'chat_with_doctor_screen.dart';
 
 class PatientDashboardScreen extends StatefulWidget {
   const PatientDashboardScreen({super.key});
@@ -142,15 +142,7 @@ class _PatientDashboardScreenState extends State<PatientDashboardScreen> {
               onTap: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(
-                    builder:
-                        (_) => ChatWithDoctorScreen(
-                          doctorId:
-                              'sampleDoctorId', // Replace with actual doctorId
-                          doctorName:
-                              'Doctor Name', // Replace with actual doctorName
-                        ),
-                  ),
+                  MaterialPageRoute(builder: (_) => const SelectDoctorScreen()),
                 );
               },
             ),

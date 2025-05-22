@@ -9,7 +9,7 @@ class SelectDoctorScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Select Doctor'),
+        title: const Text('Select Doctor to Chat'),
         backgroundColor: const Color(0xFF4e8ef7),
       ),
       body: StreamBuilder<QuerySnapshot>(
@@ -27,53 +27,50 @@ class SelectDoctorScreen extends StatelessWidget {
             itemBuilder: (context, idx) {
               final data = docs[idx].data() as Map<String, dynamic>;
               final isAvailable = data['available'] == true;
-              return ListTile(
-                leading: Stack(
-                  alignment: Alignment.bottomRight,
-                  children: [
-                    const Icon(
-                      Icons.person,
-                      color: Color(0xFF4e8ef7),
-                      size: 40,
-                    ),
-                    CircleAvatar(
-                      radius: 7,
-                      backgroundColor: isAvailable ? Colors.green : Colors.red,
-                    ),
-                  ],
-                ),
-                title: Text(data['name'] ?? 'Doctor'),
-                subtitle: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(data['specialization'] ?? ''),
-                    const SizedBox(height: 2),
-                    Text(
-                      isAvailable ? 'Available to chat' : 'Offline',
-                      style: TextStyle(
-                        color: isAvailable ? Colors.green : Colors.red,
-                        fontWeight: FontWeight.w500,
-                        fontSize: 13,
+              return Card(
+                margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                child: ListTile(
+                  leading: Stack(
+                    alignment: Alignment.bottomRight,
+                    children: [
+                      const Icon(Icons.person, color: Color(0xFF4e8ef7), size: 40),
+                      CircleAvatar(
+                        radius: 7,
+                        backgroundColor: isAvailable ? Colors.green : Colors.red,
                       ),
-                    ),
-                  ],
-                ),
-                enabled: isAvailable,
-                onTap:
-                    isAvailable
-                        ? () {
+                    ],
+                  ),
+                  title: Text(data['name'] ?? 'Doctor'),
+                  subtitle: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(data['specialization'] ?? ''),
+                      const SizedBox(height: 2),
+                      Text(
+                        isAvailable ? 'Available to chat' : 'Offline',
+                        style: TextStyle(
+                          color: isAvailable ? Colors.green : Colors.red,
+                          fontWeight: FontWeight.w500,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
+                  ),
+                  enabled: isAvailable,
+                  onTap: isAvailable
+                      ? () {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder:
-                                  (_) => ChatWithDoctorScreen(
-                                    doctorId: docs[idx].id,
-                                    doctorName: data['name'] ?? 'Doctor',
-                                  ),
+                              builder: (_) => ChatWithDoctorScreen(
+                                doctorId: docs[idx].id,
+                                doctorName: data['name'] ?? 'Doctor',
+                              ),
                             ),
                           );
                         }
-                        : null,
+                      : null,
+                ),
               );
             },
           );
@@ -82,4 +79,3 @@ class SelectDoctorScreen extends StatelessWidget {
     );
   }
 }
-// 
