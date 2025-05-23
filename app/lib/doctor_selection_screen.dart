@@ -33,10 +33,15 @@ class SelectDoctorScreen extends StatelessWidget {
                   leading: Stack(
                     alignment: Alignment.bottomRight,
                     children: [
-                      const Icon(Icons.person, color: Color(0xFF4e8ef7), size: 40),
+                      const Icon(
+                        Icons.person,
+                        color: Color(0xFF4e8ef7),
+                        size: 40,
+                      ),
                       CircleAvatar(
                         radius: 7,
-                        backgroundColor: isAvailable ? Colors.green : Colors.red,
+                        backgroundColor:
+                            isAvailable ? Colors.green : Colors.red,
                       ),
                     ],
                   ),
@@ -56,20 +61,19 @@ class SelectDoctorScreen extends StatelessWidget {
                       ),
                     ],
                   ),
-                  enabled: isAvailable,
-                  onTap: isAvailable
-                      ? () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => ChatWithDoctorScreen(
-                                doctorId: docs[idx].id,
-                                doctorName: data['name'] ?? 'Doctor',
-                              ),
+                  enabled: true, // <-- Enable all doctors
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder:
+                            (_) => ChatWithDoctorScreen(
+                              doctorId: docs[idx].id,
+                              doctorName: data['name'] ?? 'Doctor',
                             ),
-                          );
-                        }
-                      : null,
+                      ),
+                    );
+                  },
                 ),
               );
             },
