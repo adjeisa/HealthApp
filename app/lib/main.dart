@@ -14,6 +14,7 @@ import 'profile_screen.dart';
 import 'book_appointment_screen.dart';
 import 'chat_with_doctor_screen.dart';
 import 'doctor_appointments_screen.dart';
+import 'doctor_chat_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -50,6 +51,7 @@ class MyApp extends StatelessWidget {
               doctorName: '', // TODO: Provide actual doctorName here
             ),
         '/doctor_appointments': (_) => const DoctorAppointmentsScreen(),
+        '/doctor_chats': (_) => const DoctorChatsScreen(),
       },
     );
   }

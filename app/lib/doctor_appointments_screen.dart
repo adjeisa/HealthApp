@@ -22,7 +22,6 @@ class DoctorAppointmentsScreen extends StatelessWidget {
             FirebaseFirestore.instance
                 .collection('appointments')
                 .where('doctorId', isEqualTo: user.uid)
-                .orderBy('appointmentDate', descending: true)
                 .snapshots(),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
@@ -32,6 +31,25 @@ class DoctorAppointmentsScreen extends StatelessWidget {
             return const Center(child: Text('No appointments found.'));
           }
           final appointments = snapshot.data!.docs;
+
+          // Sort in Dart
+          appointments.sort((a, b) {
+            final aDate = a['appointmentDate'];
+            final bDate = b['appointmentDate'];
+            DateTime aDt, bDt;
+            if (aDate is Timestamp) {
+              aDt = aDate.toDate();
+            } else {
+              aDt = DateTime.tryParse(aDate ?? '') ?? DateTime(1970);
+            }
+            if (bDate is Timestamp) {
+              bDt = bDate.toDate();
+            } else {
+              bDt = DateTime.tryParse(bDate ?? '') ?? DateTime(1970);
+            }
+            return bDt.compareTo(aDt); // descending
+          });
+
           return ListView.builder(
             itemCount: appointments.length,
             itemBuilder: (context, index) {

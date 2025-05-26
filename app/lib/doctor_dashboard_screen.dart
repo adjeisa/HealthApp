@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'emergency_alerts_screen.dart';
 
 class DoctorDashboardScreen extends StatefulWidget {
   const DoctorDashboardScreen({super.key});
@@ -126,7 +127,25 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                       end: Alignment.bottomRight,
                     ),
                     onTap: () {
-                      // Navigate to emergency alerts
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const EmergencyAlertsScreen(),
+                        ),
+                      );
+                    },
+                  ),
+                  _buildDashboardTile(
+                    context,
+                    title: 'Chat with Patients',
+                    icon: Icons.chat,
+                    gradient: const LinearGradient(
+                      colors: [Color(0xFF4e8ef7), Color(0xFF70c1ff)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    onTap: () {
+                      Navigator.pushNamed(context, '/doctor_chats');
                     },
                   ),
                 ],
