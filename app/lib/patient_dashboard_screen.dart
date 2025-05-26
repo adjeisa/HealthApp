@@ -1,9 +1,9 @@
 import 'package:app/doctor_selection_screen.dart';
+import 'package:app/login_screen.dart';
 import 'package:app/my_appointment_screen_p.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:geolocator/geolocator.dart';
 
 import 'profile_screen.dart';
 import 'book_appointment_screen.dart';
@@ -18,9 +18,6 @@ class PatientDashboardScreen extends StatefulWidget {
 class _PatientDashboardScreenState extends State<PatientDashboardScreen> {
   String _patientName = '';
   final User? _currentUser = FirebaseAuth.instance.currentUser;
-
-  bool _emergencySent = false;
-  DateTime? _lastEmergencyTime;
 
   @override
   void initState() {
@@ -44,93 +41,6 @@ class _PatientDashboardScreenState extends State<PatientDashboardScreen> {
     }
   }
 
-  Future<void> _sendEmergencyAlert() async {
-    if (_emergencySent && _lastEmergencyTime != null) {
-      final difference = DateTime.now().difference(_lastEmergencyTime!);
-      if (difference.inMinutes < 5) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Emergency alert already sent. Please wait before sending again.',
-            ),
-          ),
-        );
-        return;
-      }
-    }
-
-    String emergencyType = '';
-    await showDialog(
-      context: context,
-      builder: (context) {
-        String tempType = '';
-        return AlertDialog(
-          title: const Text('Type of Emergency'),
-          content: TextField(
-            autofocus: true,
-            decoration: const InputDecoration(
-              hintText: 'Describe the emergency',
-            ),
-            onChanged: (value) => tempType = value,
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-              },
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () {
-                emergencyType = tempType;
-                Navigator.of(context).pop();
-              },
-              child: const Text('Send'),
-            ),
-          ],
-        );
-      },
-    );
-
-    if (emergencyType.isEmpty) return;
-
-    // Get location if possible
-    String location = 'Unknown';
-    try {
-      bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
-      LocationPermission permission = await Geolocator.checkPermission();
-      if (!serviceEnabled) {
-        await Geolocator.requestPermission();
-      }
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-      }
-      if (permission == LocationPermission.whileInUse ||
-          permission == LocationPermission.always) {
-        Position pos = await Geolocator.getCurrentPosition();
-        location = 'Lat: ${pos.latitude}, Long: ${pos.longitude}';
-      }
-    } catch (_) {}
-
-    // Send alert to Firestore
-    await FirebaseFirestore.instance.collection('emergencies').add({
-      'patientId': _currentUser?.uid,
-      'patientName': _patientName,
-      'emergencyType': emergencyType,
-      'location': location,
-      'timestamp': FieldValue.serverTimestamp(),
-    });
-
-    setState(() {
-      _emergencySent = true;
-      _lastEmergencyTime = DateTime.now();
-    });
-
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('Emergency alert sent to doctors!')));
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -148,7 +58,35 @@ class _PatientDashboardScreenState extends State<PatientDashboardScreen> {
           Padding(
             padding: const EdgeInsets.only(right: 10),
             child: ElevatedButton.icon(
-              onPressed: _emergencySent ? null : _sendEmergencyAlert,
+              onPressed: () async {
+                final shouldLogout = await showDialog<bool>(
+                  context: context,
+                  builder:
+                      (context) => AlertDialog(
+                        title: const Text('Logout'),
+                        content: const Text('Are you sure you want to logout?'),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.of(context).pop(false),
+                            child: const Text('Cancel'),
+                          ),
+                          TextButton(
+                            onPressed: () => Navigator.of(context).pop(true),
+                            child: const Text('Logout'),
+                          ),
+                        ],
+                      ),
+                );
+                if (shouldLogout == true) {
+                  await FirebaseAuth.instance.signOut();
+                  if (context.mounted) {
+                    Navigator.of(context).pushAndRemoveUntil(
+                      MaterialPageRoute(builder: (_) => const LoginScreen()),
+                      (route) => false,
+                    );
+                  }
+                }
+              },
               icon: const Icon(Icons.warning, color: Colors.white),
               label: const Text(
                 'Emergency',
