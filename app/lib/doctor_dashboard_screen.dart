@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'emergency_alerts_screen.dart';
+import 'patient_records_screen.dart';
+import 'profile_screen.dart';
 
 class DoctorDashboardScreen extends StatefulWidget {
   const DoctorDashboardScreen({super.key});
@@ -47,46 +49,19 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
         padding: const EdgeInsets.all(16.0),
         child: Column(
           children: [
-            // Profile Avatar
-            CircleAvatar(
-              radius: 40,
-              backgroundColor: Colors.blue.shade800,
-              child: Text(
-                (fullName != null && fullName!.isNotEmpty)
-                    ? fullName![0].toUpperCase()
-                    : 'D',
-                style: const TextStyle(
-                  fontSize: 36,
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            const Text(
-              "Doctor Dashboard",
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF2d3a4a),
-              ),
-            ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 8),
             Expanded(
               child: GridView.count(
                 crossAxisCount: 2,
                 mainAxisSpacing: 20,
                 crossAxisSpacing: 20,
                 children: [
+                  // Profile Tile
+                  _buildProfileTile(context),
                   _buildDashboardTile(
                     context,
                     title: 'View Appointments',
                     icon: Icons.calendar_today,
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFF4e8ef7), Color(0xFF70c1ff)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
                     onTap: () {
                       Navigator.pushNamed(context, '/doctor_appointments');
                     },
@@ -95,24 +70,17 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                     context,
                     title: 'Patient Records',
                     icon: Icons.folder_shared,
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFF43e97b), Color(0xFF38f9d7)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
                     onTap: () {
-                      // Navigate to patient records
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const PatientRecordsScreen()),
+                      );
                     },
                   ),
                   _buildDashboardTile(
                     context,
                     title: 'Start Video Call',
                     icon: Icons.video_call,
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFFa770ef), Color(0xFFf6d365)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
                     onTap: () {
                       // Navigate to video call
                     },
@@ -121,11 +89,6 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                     context,
                     title: 'Emergency Alerts',
                     icon: Icons.warning_amber_rounded,
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFFff5858), Color(0xFFf09819)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
                     onTap: () {
                       Navigator.push(
                         context,
@@ -139,11 +102,6 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                     context,
                     title: 'Chat with Patients',
                     icon: Icons.chat,
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFF4e8ef7), Color(0xFF70c1ff)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
                     onTap: () {
                       Navigator.pushNamed(context, '/doctor_chats');
                     },
@@ -157,23 +115,21 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
     );
   }
 
-  Widget _buildDashboardTile(
-    BuildContext context, {
-    required String title,
-    required IconData icon,
-    required LinearGradient gradient,
-    required VoidCallback onTap,
-  }) {
+  Widget _buildProfileTile(BuildContext context) {
     return GestureDetector(
-      onTap: onTap,
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const ProfileScreen()),
+        );
+      },
       child: Container(
         decoration: BoxDecoration(
-          gradient: gradient,
+          color: Colors.white,
           borderRadius: BorderRadius.circular(18),
           boxShadow: [
             BoxShadow(
-              // ignore: deprecated_member_use
-              color: Colors.grey.withOpacity(0.25),
+              color: Colors.grey.withOpacity(0.10),
               blurRadius: 8,
               offset: const Offset(0, 4),
             ),
@@ -182,12 +138,64 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 54, color: Colors.white),
-            const SizedBox(height: 16),
+            CircleAvatar(
+              radius: 28,
+              backgroundColor: Colors.blue.shade800,
+              child: Text(
+                (fullName != null && fullName!.isNotEmpty)
+                    ? fullName![0].toUpperCase()
+                    : 'D',
+                style: const TextStyle(
+                  fontSize: 28,
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'Edit Profile',
+              style: TextStyle(
+                fontSize: 16,
+                color: Color(0xFF2d3a4a),
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDashboardTile(
+    BuildContext context, {
+    required String title,
+    required IconData icon,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.blue.shade700,
+          borderRadius: BorderRadius.circular(18),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.grey.withOpacity(0.13),
+              blurRadius: 8,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 48, color: Colors.white),
+            const SizedBox(height: 14),
             Text(
               title,
               style: const TextStyle(
-                fontSize: 17,
+                fontSize: 16,
                 color: Colors.white,
                 fontWeight: FontWeight.bold,
                 letterSpacing: 0.5,

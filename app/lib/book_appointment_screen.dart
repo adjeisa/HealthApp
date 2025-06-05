@@ -30,18 +30,22 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
     setState(() {
       _isLoadingDoctors = true;
     });
-    final query = await FirebaseFirestore.instance
-        .collection('users')
-        .where('userType', isEqualTo: 'Doctor')
-        .get();
+    final query =
+        await FirebaseFirestore.instance
+            .collection('users')
+            .where('userType', isEqualTo: 'Doctor')
+            .get();
     setState(() {
-      _doctors = query.docs
-          .map((doc) => {
-                'id': doc.id,
-                'name': doc['fullName'] ?? '',
-                'specialty': doc['specialization'] ?? '',
-              })
-          .toList();
+      _doctors =
+          query.docs
+              .map(
+                (doc) => {
+                  'id': doc.id,
+                  'name': doc['fullName'] ?? '',
+                  'specialty': doc['specialization'] ?? '',
+                },
+              )
+              .toList();
       _isLoadingDoctors = false;
     });
   }
@@ -62,15 +66,37 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
       final user = FirebaseAuth.instance.currentUser;
 
       // Get patient name from Firestore
-      final userDoc = await FirebaseFirestore.instance
-          .collection('users')
-          .doc(user!.uid)
-          .get();
+      final userDoc =
+          await FirebaseFirestore.instance
+              .collection('users')
+              .doc(user!.uid)
+              .get();
       final patientName = userDoc.data()?['fullName'] ?? 'Unknown';
 
       final appointmentDate =
           "${_selectedDate!.year}-${_selectedDate!.month.toString().padLeft(2, '0')}-${_selectedDate!.day.toString().padLeft(2, '0')}";
       final appointmentTime = _selectedTime!.format(context);
+
+      // Double-booking check
+      final existing =
+          await FirebaseFirestore.instance
+              .collection('appointments')
+              .where('doctorId', isEqualTo: _selectedDoctorId)
+              .where('appointmentDate', isEqualTo: appointmentDate)
+              .where('appointmentTime', isEqualTo: appointmentTime)
+              .get();
+
+      if (existing.docs.isNotEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'This doctor already has an appointment at the selected time.',
+            ),
+          ),
+        );
+        setState(() => _isSubmitting = false);
+        return;
+      }
 
       await FirebaseFirestore.instance.collection('appointments').add({
         'patientId': user.uid,
@@ -127,76 +153,87 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
       ),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
-        child: _isLoadingDoctors
-            ? const Center(child: CircularProgressIndicator())
-            : Column(
-                children: [
-                  DropdownButtonFormField<String>(
-                    decoration: const InputDecoration(labelText: 'Select Doctor'),
-                    value: _selectedDoctorId,
-                    items: _doctors.map((doc) {
-                      return DropdownMenuItem<String>(
-                        value: doc['id'],
-                        child: Text("${doc['name']} (${doc['specialty']})"),
-                      );
-                    }).toList(),
-                    onChanged: (val) {
-                      final selected = _doctors.firstWhere((d) => d['id'] == val);
-                      setState(() {
-                        _selectedDoctorId = val;
-                        _selectedDoctorName = selected['name'];
-                        _selectedSpecialization = selected['specialty'];
-                      });
-                    },
-                  ),
-                  const SizedBox(height: 20),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          onPressed: _pickDate,
-                          icon: const Icon(Icons.calendar_today),
-                          label: Text(
-                            _selectedDate == null
-                                ? 'Select Date'
-                                : "${_selectedDate!.day}/${_selectedDate!.month}/${_selectedDate!.year}",
-                          ),
-                        ),
+        child:
+            _isLoadingDoctors
+                ? const Center(child: CircularProgressIndicator())
+                : Column(
+                  children: [
+                    DropdownButtonFormField<String>(
+                      decoration: const InputDecoration(
+                        labelText: 'Select Doctor',
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 20),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          onPressed: _pickTime,
-                          icon: const Icon(Icons.access_time),
-                          label: Text(
-                            _selectedTime == null
-                                ? 'Select Time'
-                                : _selectedTime!.format(context),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const Spacer(),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 50,
-                    child: ElevatedButton(
-                      onPressed: _isSubmitting ? null : _submitAppointment,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.blue.shade800,
-                      ),
-                      child: _isSubmitting
-                          ? const CircularProgressIndicator(color: Colors.white)
-                          : const Text('Book Appointment'),
+                      value: _selectedDoctorId,
+                      items:
+                          _doctors.map((doc) {
+                            return DropdownMenuItem<String>(
+                              value: doc['id'],
+                              child: Text(
+                                "${doc['name']} (${doc['specialty']})",
+                              ),
+                            );
+                          }).toList(),
+                      onChanged: (val) {
+                        final selected = _doctors.firstWhere(
+                          (d) => d['id'] == val,
+                        );
+                        setState(() {
+                          _selectedDoctorId = val;
+                          _selectedDoctorName = selected['name'];
+                          _selectedSpecialization = selected['specialty'];
+                        });
+                      },
                     ),
-                  ),
-                ],
-              ),
+                    const SizedBox(height: 20),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: ElevatedButton.icon(
+                            onPressed: _pickDate,
+                            icon: const Icon(Icons.calendar_today),
+                            label: Text(
+                              _selectedDate == null
+                                  ? 'Select Date'
+                                  : "${_selectedDate!.day}/${_selectedDate!.month}/${_selectedDate!.year}",
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: ElevatedButton.icon(
+                            onPressed: _pickTime,
+                            icon: const Icon(Icons.access_time),
+                            label: Text(
+                              _selectedTime == null
+                                  ? 'Select Time'
+                                  : _selectedTime!.format(context),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const Spacer(),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 50,
+                      child: ElevatedButton(
+                        onPressed: _isSubmitting ? null : _submitAppointment,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.blue.shade800,
+                        ),
+                        child:
+                            _isSubmitting
+                                ? const CircularProgressIndicator(
+                                  color: Colors.white,
+                                )
+                                : const Text('Book Appointment'),
+                      ),
+                    ),
+                  ],
+                ),
       ),
     );
   }

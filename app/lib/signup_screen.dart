@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:intl/intl.dart';
 
 import 'patient_dashboard_screen.dart';
 import 'doctor_dashboard_screen.dart';
@@ -18,8 +19,16 @@ class _SignupScreenState extends State<SignupScreen> {
   final TextEditingController _passwordController = TextEditingController();
   final TextEditingController _confirmController = TextEditingController();
 
+  // Patient-specific controllers
+  final TextEditingController _dobController = TextEditingController();
+  final TextEditingController _personalContactController =
+      TextEditingController();
+  final TextEditingController _emergencyContactController =
+      TextEditingController();
+
   String _selectedUserType = 'Patient';
   String? _selectedSpecialty;
+  String? _selectedGender;
   bool _isLoading = false;
 
   bool _obscurePassword = true;
@@ -37,6 +46,21 @@ class _SignupScreenState extends State<SignupScreen> {
     'Other',
   ];
 
+  Future<void> _pickDob() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: now.subtract(const Duration(days: 365 * 18)),
+      firstDate: DateTime(1900),
+      lastDate: now,
+    );
+    if (picked != null) {
+      setState(() {
+        _dobController.text = DateFormat('yyyy-MM-dd').format(picked);
+      });
+    }
+  }
+
   Future<void> _signUpUser() async {
     setState(() => _isLoading = true);
     try {
@@ -45,17 +69,28 @@ class _SignupScreenState extends State<SignupScreen> {
         password: _passwordController.text.trim(),
       );
 
+      final userData = {
+        'fullName': _nameController.text.trim(),
+        'email': _emailController.text.trim(),
+        'userType': _selectedUserType,
+        'createdAt': FieldValue.serverTimestamp(),
+      };
+
+      if (_selectedUserType == 'Doctor') {
+        userData['specialization'] = _selectedSpecialty ?? '';
+      } else {
+        userData.addAll({
+          'dob': _dobController.text.trim(),
+          'gender': _selectedGender ?? '',
+          'personalContact': _personalContactController.text.trim(),
+          'emergencyContact': _emergencyContactController.text.trim(),
+        });
+      }
+
       await FirebaseFirestore.instance
           .collection('users')
           .doc(cred.user!.uid)
-          .set({
-            'fullName': _nameController.text.trim(), // ✅ Save full name
-            'email': _emailController.text.trim(),
-            'userType': _selectedUserType,
-            if (_selectedUserType == 'Doctor')
-              'specialization': _selectedSpecialty,
-            'createdAt': FieldValue.serverTimestamp(),
-          });
+          .set(userData);
 
       if (!mounted) return;
       if (_selectedUserType == 'Patient') {
@@ -216,6 +251,55 @@ class _SignupScreenState extends State<SignupScreen> {
               ),
             ],
 
+            if (_selectedUserType == 'Patient') ...[
+              const SizedBox(height: 20),
+              TextField(
+                controller: _dobController,
+                readOnly: true,
+                decoration: InputDecoration(
+                  labelText: 'Date of Birth',
+                  border: const OutlineInputBorder(),
+                  suffixIcon: IconButton(
+                    icon: const Icon(Icons.calendar_today),
+                    onPressed: _pickDob,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+              DropdownButtonFormField<String>(
+                value: _selectedGender,
+                decoration: const InputDecoration(
+                  labelText: 'Gender',
+                  border: OutlineInputBorder(),
+                ),
+                items:
+                    ['Male', 'Female']
+                        .map((g) => DropdownMenuItem(value: g, child: Text(g)))
+                        .toList(),
+                onChanged: (v) => setState(() => _selectedGender = v),
+                validator:
+                    (value) => value == null ? 'Please select gender' : null,
+              ),
+              const SizedBox(height: 20),
+              TextField(
+                controller: _personalContactController,
+                decoration: const InputDecoration(
+                  labelText: 'Personal Contact',
+                  border: OutlineInputBorder(),
+                ),
+                keyboardType: TextInputType.phone,
+              ),
+              const SizedBox(height: 20),
+              TextField(
+                controller: _emergencyContactController,
+                decoration: const InputDecoration(
+                  labelText: 'Emergency Contact',
+                  border: OutlineInputBorder(),
+                ),
+                keyboardType: TextInputType.phone,
+              ),
+            ],
+
             const SizedBox(height: 30),
 
             SizedBox(
@@ -237,7 +321,14 @@ class _SignupScreenState extends State<SignupScreen> {
                               _passwordController.text.isEmpty ||
                               _confirmController.text.isEmpty ||
                               (_selectedUserType == 'Doctor' &&
-                                  _selectedSpecialty == null)) {
+                                  _selectedSpecialty == null) ||
+                              (_selectedUserType == 'Patient' &&
+                                  (_dobController.text.isEmpty ||
+                                      _selectedGender == null ||
+                                      _personalContactController.text.isEmpty ||
+                                      _emergencyContactController
+                                          .text
+                                          .isEmpty))) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(
                                 content: Text('Please fill all fields.'),

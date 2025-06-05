@@ -1,3 +1,4 @@
+import 'package:app/appointment_detail_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -67,6 +68,18 @@ class DoctorAppointmentsScreen extends StatelessWidget {
                     'Time: ${data['appointmentTime'] ?? ''}\n'
                     'Reason: ${data['reason'] ?? ''}',
                   ),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder:
+                            (_) => AppointmentDetailScreen(
+                              appointmentId: appointments[index].id,
+                              appointmentData: data,
+                            ),
+                      ),
+                    );
+                  },
                 ),
               );
             },
