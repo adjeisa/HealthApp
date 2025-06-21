@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+// import 'package:firebase_auth/firebase_auth.dart';
 import 'chat_with_doctor_screen.dart';
 
 class SelectDoctorScreen extends StatelessWidget {
@@ -70,6 +71,9 @@ class SelectDoctorScreen extends StatelessWidget {
                             (_) => ChatWithDoctorScreen(
                               doctorId: docs[idx].id,
                               doctorName: data['name'] ?? 'Doctor',
+                              // patientId:
+                              //     FirebaseAuth.instance.currentUser?.uid ??
+                              //     '', // <-- Pass actual patientId
                             ),
                       ),
                     );

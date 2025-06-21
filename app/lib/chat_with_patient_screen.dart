@@ -3,13 +3,13 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 class ChatWithPatientScreen extends StatefulWidget {
-  final String chatId;
   final String patientId;
+  final String doctorId;
 
   const ChatWithPatientScreen({
     super.key,
-    required this.chatId,
     required this.patientId,
+    required this.doctorId,
   });
 
   @override
@@ -22,16 +22,14 @@ class _ChatWithPatientScreenState extends State<ChatWithPatientScreen> {
 
   void _sendMessage() async {
     if (_controller.text.trim().isEmpty || user == null) return;
-    await FirebaseFirestore.instance
-        .collection('chats')
-        .doc(widget.chatId)
-        .collection('messages')
-        .add({
-          'text': _controller.text.trim(),
-          'createdAt': Timestamp.now(),
-          'userId': user!.uid,
-          'role': 'doctor',
-        });
+    await FirebaseFirestore.instance.collection('messages').add({
+      'text': _controller.text.trim(),
+      'createdAt': Timestamp.now(),
+      'userId': user!.uid, // sender's id (doctor)
+      'doctorId': widget.doctorId,
+      'patientId': widget.patientId,
+      'role': 'doctor',
+    });
     _controller.clear();
   }
 
@@ -39,7 +37,7 @@ class _ChatWithPatientScreenState extends State<ChatWithPatientScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text('Chat with Patient'),
+        title: const Text('Chat with Patient'),
         backgroundColor: const Color(0xFF4e8ef7),
       ),
       body: Column(
@@ -48,9 +46,9 @@ class _ChatWithPatientScreenState extends State<ChatWithPatientScreen> {
             child: StreamBuilder<QuerySnapshot>(
               stream:
                   FirebaseFirestore.instance
-                      .collection('chats')
-                      .doc(widget.chatId)
                       .collection('messages')
+                      .where('doctorId', isEqualTo: widget.doctorId)
+                      .where('patientId', isEqualTo: widget.patientId)
                       .orderBy('createdAt', descending: true)
                       .snapshots(),
               builder: (ctx, snapshot) {

@@ -12,9 +12,9 @@ import 'patient_dashboard_screen.dart';
 import 'doctor_dashboard_screen.dart';
 import 'profile_screen.dart';
 import 'book_appointment_screen.dart';
-import 'chat_with_doctor_screen.dart';
+// import 'chat_with_doctor_screen.dart';
+// import 'chat_with_patient_screen.dart';
 import 'doctor_appointments_screen.dart';
-import 'doctor_chat_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -30,11 +30,47 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Health App',
+      title: 'Medical App',
       theme: ThemeData(
+        brightness: Brightness.light,
         primarySwatch: Colors.blue,
         scaffoldBackgroundColor: const Color(0xFFF5F9FF),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Color(0xFF4e8ef7),
+          foregroundColor: Colors.white,
+        ),
+        cardTheme: CardTheme(
+          color: Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
       ),
+      darkTheme: ThemeData(
+        brightness: Brightness.dark,
+        primarySwatch: Colors.blue,
+        scaffoldBackgroundColor: const Color(0xFF181A20),
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Color(0xFF22242A),
+          foregroundColor: Colors.white,
+        ),
+        cardTheme: CardTheme(
+          color: const Color(0xFF23262F),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+        snackBarTheme: const SnackBarThemeData(
+          backgroundColor: Colors.black87,
+          contentTextStyle: TextStyle(color: Colors.white),
+        ),
+        inputDecorationTheme: const InputDecorationTheme(
+          filled: true,
+          fillColor: Color(0xFF23262F),
+          border: OutlineInputBorder(),
+        ),
+      ),
+      themeMode: ThemeMode.system, // Uses system setting (light/dark)
       home: const AuthGate(),
       routes: {
         '/onboarding': (_) => const OnboardingScreen(),
@@ -45,13 +81,13 @@ class MyApp extends StatelessWidget {
         '/profile': (_) => const ProfileScreen(),
         '/book_appointment': (_) => const BookAppointmentScreen(),
         '/my_appointments': (_) => const MyAppointmentsScreen(),
-        '/chat_with_doctor':
-            (context) => ChatWithDoctorScreen(
-              doctorId: '', // TODO: Provide actual doctorId here
-              doctorName: '', // TODO: Provide actual doctorName here
-            ),
+        // '/chat_with_doctor':
+        //     (context) => ChatWithDoctorScreen(
+        //       doctorId: '', // TODO: Provide actual doctorId here
+        //       doctorName: '', // TODO: Provide actual doctorName here
+        //       // patientId: '', // <-- Add this line (provide actual patientId)
+        //     ),
         '/doctor_appointments': (_) => const DoctorAppointmentsScreen(),
-        '/doctor_chats': (_) => const DoctorChatsScreen(),
       },
     );
   }
@@ -108,3 +144,24 @@ class AuthGate extends StatelessWidget {
     );
   }
 }
+
+// class ChatScreenNavigator {
+//   static void navigateToChatScreen(
+//     BuildContext context,
+//     String actualDoctorId,
+//     String actualDoctorName,
+//     // String actualPatientId,
+//   ) {
+//     Navigator.push(
+//       context,
+//       MaterialPageRoute(
+//         builder:
+//             (_) => ChatWithDoctorScreen(
+//               doctorId: actualDoctorId,
+//               doctorName: actualDoctorName,
+//               // patientId: actualPatientId,
+//             ),
+//       ),
+//     );
+//   }
+// }

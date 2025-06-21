@@ -70,6 +70,7 @@ class _SignupScreenState extends State<SignupScreen> {
       );
 
       final userData = {
+        'id': cred.user!.uid, // Add this line
         'fullName': _nameController.text.trim(),
         'email': _emailController.text.trim(),
         'userType': _selectedUserType,

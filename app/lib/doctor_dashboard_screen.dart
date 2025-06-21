@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'emergency_alerts_screen.dart';
 import 'patient_records_screen.dart';
 import 'profile_screen.dart';
+import 'patient_selection_screen.dart';
 
 class DoctorDashboardScreen extends StatefulWidget {
   const DoctorDashboardScreen({super.key});
@@ -73,7 +74,9 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                     onTap: () {
                       Navigator.push(
                         context,
-                        MaterialPageRoute(builder: (_) => const PatientRecordsScreen()),
+                        MaterialPageRoute(
+                          builder: (_) => const PatientRecordsScreen(),
+                        ),
                       );
                     },
                   ),
@@ -103,7 +106,12 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                     title: 'Chat with Patients',
                     icon: Icons.chat,
                     onTap: () {
-                      Navigator.pushNamed(context, '/doctor_chats');
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const PatientSelectionScreen(),
+                        ),
+                      );
                     },
                   ),
                 ],

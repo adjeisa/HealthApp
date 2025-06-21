@@ -20,7 +20,7 @@ class _ChatWithDoctorScreenState extends State<ChatWithDoctorScreen> {
   final TextEditingController _controller = TextEditingController();
   final user = FirebaseAuth.instance.currentUser;
 
-  String get chatId => '${user?.uid}_${widget.doctorId}';
+  String get chatId => '${user!.uid}_${widget.doctorId}';
 
   Future<bool> _doctorExists() async {
     final doc =
@@ -33,7 +33,6 @@ class _ChatWithDoctorScreenState extends State<ChatWithDoctorScreen> {
 
   void _sendMessage() async {
     if (_controller.text.trim().isEmpty || user == null) return;
-    // Double-check doctor exists before sending
     if (!await _doctorExists()) {
       ScaffoldMessenger.of(
         context,
@@ -41,8 +40,6 @@ class _ChatWithDoctorScreenState extends State<ChatWithDoctorScreen> {
       return;
     }
     await FirebaseFirestore.instance
-        .collection('chats')
-        .doc(chatId)
         .collection('messages')
         .add({
           'text': _controller.text.trim(),
@@ -50,12 +47,17 @@ class _ChatWithDoctorScreenState extends State<ChatWithDoctorScreen> {
           'userId': user!.uid,
           'userEmail': user!.email,
           'role': 'patient',
+          'doctorId': widget.doctorId,
+          'patientId': user!.uid,
         });
     _controller.clear();
   }
 
   @override
   Widget build(BuildContext context) {
+    if (user == null) {
+      return const Scaffold(body: Center(child: Text('Not logged in')));
+    }
     return FutureBuilder<bool>(
       future: _doctorExists(),
       builder: (context, snapshot) {
@@ -67,7 +69,6 @@ class _ChatWithDoctorScreenState extends State<ChatWithDoctorScreen> {
         if (!snapshot.data!) {
           return const Scaffold(body: Center(child: Text('Doctor not found.')));
         }
-        // Doctor exists, show chat UI
         return Scaffold(
           appBar: AppBar(
             title: Text('Chat with ${widget.doctorName}'),
@@ -79,16 +80,16 @@ class _ChatWithDoctorScreenState extends State<ChatWithDoctorScreen> {
                 child: StreamBuilder<QuerySnapshot>(
                   stream:
                       FirebaseFirestore.instance
-                          .collection('chats')
-                          .doc(chatId)
                           .collection('messages')
+                          .where('patientId', isEqualTo: user!.uid)
+                          .where('doctorId', isEqualTo: widget.doctorId)
                           .orderBy('createdAt', descending: true)
                           .snapshots(),
                   builder: (ctx, snapshot) {
-                    if (!snapshot.hasData) {
+                    if (snapshot.connectionState == ConnectionState.waiting) {
                       return const Center(child: CircularProgressIndicator());
                     }
-                    final docs = snapshot.data!.docs;
+                    final docs = snapshot.data?.docs ?? [];
                     return ListView.builder(
                       reverse: true,
                       itemCount: docs.length,
@@ -96,10 +97,7 @@ class _ChatWithDoctorScreenState extends State<ChatWithDoctorScreen> {
                         final data = docs[idx].data() as Map<String, dynamic>;
                         final isMe = data['userId'] == user?.uid;
                         return Align(
-                          alignment:
-                              isMe
-                                  ? Alignment.centerRight
-                                  : Alignment.centerLeft,
+                          alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
                           child: Container(
                             margin: const EdgeInsets.symmetric(
                               vertical: 4,
