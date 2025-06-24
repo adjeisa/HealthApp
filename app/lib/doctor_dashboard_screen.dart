@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'emergency_alerts_screen.dart';
 import 'patient_records_screen.dart';
 import 'profile_screen.dart';
@@ -20,6 +21,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
   void initState() {
     super.initState();
     _loadDoctorName();
+    _initFCM();
   }
 
   Future<void> _loadDoctorName() async {
@@ -30,6 +32,21 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
       setState(() {
         fullName = doc.data()?['fullName'] ?? 'Doctor';
       });
+    }
+  }
+
+  Future<void> _initFCM() async {
+    FirebaseMessaging messaging = FirebaseMessaging.instance;
+    await messaging.requestPermission();
+    // Optionally: Save the FCM token to Firestore for this doctor
+    String? token = await messaging.getToken();
+    if (token != null) {
+      final uid = FirebaseAuth.instance.currentUser?.uid;
+      if (uid != null) {
+        await FirebaseFirestore.instance.collection('users').doc(uid).update({
+          'fcmToken': token,
+        });
+      }
     }
   }
 

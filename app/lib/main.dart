@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 
 import 'splash_screen.dart';
 import 'onboarding_screen.dart';
@@ -15,10 +16,38 @@ import 'book_appointment_screen.dart';
 // import 'chat_with_doctor_screen.dart';
 // import 'chat_with_patient_screen.dart';
 import 'doctor_appointments_screen.dart';
+import 'noti_service.dart';
+
+Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
+  await Firebase.initializeApp();
+  // Handle background message here
+  print('Handling a background message: ${message.messageId}');
+}
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp();
+
+  // Initialize local notifications
+  await NotiService().init();
+
+  FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
+
+  // Listen for foreground messages
+  FirebaseMessaging.onMessage.listen((RemoteMessage message) {
+    final notification = message.notification;
+    final data = message.data;
+    if (notification != null) {
+      NotiService().showNotification(
+        title: notification.title ?? data['senderName'] ?? 'New Message',
+        body: notification.body ?? data['text'] ?? '',
+        payload:
+            data['chatType'] == 'doctor'
+                ? 'doctor:${data['doctorId']}:${data['doctorName']}'
+                : 'patient:${data['patientId']}:${data['doctorId']}',
+      );
+    }
+  });
 
   runApp(const MyApp());
 }
@@ -29,6 +58,7 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: NotiService.navigatorKey,
       debugShowCheckedModeBanner: false,
       title: 'Medical App',
       theme: ThemeData(
@@ -132,7 +162,7 @@ class AuthGate extends StatelessWidget {
             final data = roleSnap.data!.data() as Map<String, dynamic>;
             final role = data['role'] as String? ?? 'Patient';
 
-            // Route based on role
+            // Route
             if (role == 'Doctor') {
               return const DoctorDashboardScreen();
             } else {
