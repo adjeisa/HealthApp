@@ -37,6 +37,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final doc =
         await FirebaseFirestore.instance.collection('users').doc(uid).get();
 
+    if (!mounted) return;
     if (doc.exists) {
       setState(() {
         _userData = doc.data();
@@ -68,6 +69,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         .collection('users')
         .doc(uid)
         .update(updates);
+    if (!mounted) return;
     setState(() {
       _isEditing = false;
       _userData?.addAll(updates);
@@ -75,13 +77,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(const SnackBar(content: Text('Profile updated!')));
-  }
-
-  Future<void> _logout() async {
-    await FirebaseAuth.instance.signOut();
-    if (mounted) {
-      Navigator.of(context).popUntil((route) => route.isFirst);
-    }
   }
 
   @override
@@ -241,25 +236,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         themeModeNotifier.value =
                             val ? ThemeMode.dark : ThemeMode.light;
                       },
-                    ),
-
-                    // Logout Button
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        onPressed: _logout,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.red,
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                        ),
-                        child: const Text(
-                          'Logout',
-                          style: TextStyle(fontSize: 18),
-                        ),
-                      ),
                     ),
                   ],
                 ),

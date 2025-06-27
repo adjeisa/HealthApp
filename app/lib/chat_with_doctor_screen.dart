@@ -34,22 +34,22 @@ class _ChatWithDoctorScreenState extends State<ChatWithDoctorScreen> {
   void _sendMessage() async {
     if (_controller.text.trim().isEmpty || user == null) return;
     if (!await _doctorExists()) {
+      if (!mounted) return;
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(const SnackBar(content: Text('Doctor not found.')));
       return;
     }
-    await FirebaseFirestore.instance
-        .collection('messages')
-        .add({
-          'text': _controller.text.trim(),
-          'createdAt': Timestamp.now(),
-          'userId': user!.uid,
-          'userEmail': user!.email,
-          'role': 'patient',
-          'doctorId': widget.doctorId,
-          'patientId': user!.uid,
-        });
+    await FirebaseFirestore.instance.collection('messages').add({
+      'text': _controller.text.trim(),
+      'createdAt': Timestamp.now(),
+      'userId': user!.uid,
+      'userEmail': user!.email,
+      'role': 'patient',
+      'doctorId': widget.doctorId,
+      'patientId': user!.uid,
+    });
+    if (!mounted) return;
     _controller.clear();
   }
 
@@ -97,7 +97,10 @@ class _ChatWithDoctorScreenState extends State<ChatWithDoctorScreen> {
                         final data = docs[idx].data() as Map<String, dynamic>;
                         final isMe = data['userId'] == user?.uid;
                         return Align(
-                          alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
+                          alignment:
+                              isMe
+                                  ? Alignment.centerRight
+                                  : Alignment.centerLeft,
                           child: Container(
                             margin: const EdgeInsets.symmetric(
                               vertical: 4,

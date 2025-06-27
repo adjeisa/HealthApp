@@ -54,6 +54,7 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
     if (_selectedDoctorId == null ||
         _selectedDate == null ||
         _selectedTime == null) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please complete all fields')),
       );
@@ -86,6 +87,7 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
               .where('appointmentTime', isEqualTo: appointmentTime)
               .get();
 
+      if (!mounted) return;
       if (existing.docs.isNotEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -109,17 +111,19 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
         'createdAt': FieldValue.serverTimestamp(),
       });
 
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Appointment booked successfully!')),
       );
 
       Navigator.pop(context); // Go back to Dashboard
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Booking failed: ${e.toString()}')),
       );
     } finally {
-      setState(() => _isSubmitting = false);
+      if (mounted) setState(() => _isSubmitting = false);
     }
   }
 

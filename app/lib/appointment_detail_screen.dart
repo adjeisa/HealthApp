@@ -31,13 +31,14 @@ class _AppointmentDetailScreenState extends State<AppointmentDetailScreen> {
         .collection('appointments')
         .doc(widget.appointmentId)
         .update({'status': status});
+    if (!mounted) return;
     setState(() {
       _isProcessing = false;
       _status = status;
     });
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Appointment marked as $status.')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text('Appointment marked as $status.')));
     Navigator.pop(context);
   }
 

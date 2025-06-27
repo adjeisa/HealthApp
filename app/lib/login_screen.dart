@@ -119,7 +119,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 child:
                     _isLoading
                         ? const CircularProgressIndicator(color: Colors.white)
-                        : const Text('Login', style: TextStyle(fontSize: 18)),
+                        : const Text('Login', style: TextStyle(fontSize: 18, color: Colors.white)),
               ),
             ),
             const SizedBox(height: 20),

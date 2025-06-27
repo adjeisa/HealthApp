@@ -28,7 +28,6 @@ class PatientSelectionScreen extends StatelessWidget {
           );
         }
         if (doctorSnapshot.data!.docs.isEmpty) {
-          print('Doctor record not found for user: ${user?.displayName}');
           return const Scaffold(
             body: Center(child: Text('Doctor record not found.')),
           );
@@ -82,7 +81,6 @@ class PatientSelectionScreen extends StatelessWidget {
                 itemBuilder: (context, idx) {
                   final data = patientChats[idx].data() as Map<String, dynamic>;
                   final patientId = data['patientId'];
-                  final chatId = '${patientId}_$doctorId';
 
                   return FutureBuilder<DocumentSnapshot>(
                     future:

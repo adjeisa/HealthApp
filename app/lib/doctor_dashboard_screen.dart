@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'emergency_alerts_screen.dart';
 import 'patient_records_screen.dart';
 import 'profile_screen.dart';
 import 'patient_selection_screen.dart';
+import 'doctor_video_calls_screen.dart';
 
 class DoctorDashboardScreen extends StatefulWidget {
   const DoctorDashboardScreen({super.key});
@@ -50,6 +52,46 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
     }
   }
 
+  Future<void> launchVideoCall(String url) async {
+    final uri = Uri.parse(url);
+    await launchUrl(uri, mode: LaunchMode.externalApplication).catchError((
+      error,
+    ) {
+      if (!mounted) return false;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not launch video call: $error')),
+      );
+      return false;
+    });
+  }
+
+  Future<void> _logout(BuildContext context) async {
+    final shouldLogout = await showDialog<bool>(
+      context: context,
+      builder:
+          (context) => AlertDialog(
+            title: const Text('Confirm Logout'),
+            content: const Text('Are you sure you want to logout?'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: const Text('Cancel'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(true),
+                child: const Text('Logout'),
+              ),
+            ],
+          ),
+    );
+
+    if (shouldLogout == true) {
+      await FirebaseAuth.instance.signOut();
+      if (!context.mounted) return;
+      Navigator.of(context).pushNamedAndRemoveUntil('/login', (route) => false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -62,6 +104,12 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
           style: const TextStyle(color: Colors.white),
         ),
         centerTitle: true,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.logout),
+            onPressed: () => _logout(context),
+          ),
+        ],
       ),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
@@ -99,10 +147,15 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                   ),
                   _buildDashboardTile(
                     context,
-                    title: 'Start Video Call',
+                    title: 'Video Calls',
                     icon: Icons.video_call,
                     onTap: () {
-                      // Navigate to video call
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const DoctorVideoCallsScreen(),
+                        ),
+                      );
                     },
                   ),
                   _buildDashboardTile(
@@ -154,7 +207,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
           borderRadius: BorderRadius.circular(18),
           boxShadow: [
             BoxShadow(
-              color: Colors.grey.withOpacity(0.10),
+              color: Colors.grey.withValues(alpha: 0.10),
               blurRadius: 8,
               offset: const Offset(0, 4),
             ),
@@ -206,7 +259,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
           borderRadius: BorderRadius.circular(18),
           boxShadow: [
             BoxShadow(
-              color: Colors.grey.withOpacity(0.13),
+              color: Colors.grey.withValues(alpha: 0.13),
               blurRadius: 8,
               offset: const Offset(0, 4),
             ),
