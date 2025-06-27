@@ -1,10 +1,8 @@
 import 'package:app/doctor_selection_screen.dart';
-import 'package:app/my_appointment_screen_p.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-import 'book_appointment_screen.dart';
 import 'patient_profile_screen.dart';
 import 'my_video_calls_screen.dart';
 
@@ -224,32 +222,6 @@ class _PatientDashboardScreenState extends State<PatientDashboardScreen> {
                 mainAxisSpacing: 16,
                 children: [
                   _buildDashboardCard(
-                    icon: Icons.calendar_today,
-                    title: 'Book Appointment',
-                    color: const Color(0xFF4e8ef7),
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const BookAppointmentScreen(),
-                        ),
-                      );
-                    },
-                  ),
-                  _buildDashboardCard(
-                    icon: Icons.event_note,
-                    title: 'My Appointments',
-                    color: const Color(0xFF4e8ef7),
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const MyAppointmentsScreen(),
-                        ),
-                      );
-                    },
-                  ),
-                  _buildDashboardCard(
                     icon: Icons.chat,
                     title: 'Chat with Doctor',
                     color: const Color(0xFF4e8ef7),
@@ -307,7 +279,6 @@ class _PatientDashboardScreenState extends State<PatientDashboardScreen> {
                                                 setModalState(
                                                   () => isSubmitting = true,
                                                 );
-                                                // Select doctor (reuse doctor list logic)
                                                 final doctors =
                                                     await FirebaseFirestore
                                                         .instance
@@ -332,10 +303,10 @@ class _PatientDashboardScreenState extends State<PatientDashboardScreen> {
                                                   );
                                                   return;
                                                 }
-                                                showDialog(
+                                                String? tempDoctorId;
+                                                await showDialog(
                                                   context: context,
                                                   builder: (ctx) {
-                                                    String? tempDoctorId;
                                                     return AlertDialog(
                                                       title: const Text(
                                                         'Select Doctor',
@@ -402,42 +373,80 @@ class _PatientDashboardScreenState extends State<PatientDashboardScreen> {
                                                       ],
                                                     );
                                                   },
-                                                ).then((_) async {
-                                                  if (selectedDoctorId !=
-                                                      null) {
-                                                    await FirebaseFirestore
-                                                        .instance
-                                                        .collection(
-                                                          'video_calls',
-                                                        )
-                                                        .add({
-                                                          'patientId':
-                                                              _currentUser?.uid,
-                                                          'patientName':
-                                                              _patientName,
-                                                          'doctorId':
-                                                              selectedDoctorId,
-                                                          'doctorName':
-                                                              selectedDoctorName,
-                                                          'status': 'immediate',
-                                                          'createdAt':
-                                                              FieldValue.serverTimestamp(),
-                                                        });
-                                                    Navigator.of(context).pop();
+                                                );
+                                                if (selectedDoctorId != null) {
+                                                  // Check for existing immediate call
+                                                  final existingImmediate =
+                                                      await FirebaseFirestore
+                                                          .instance
+                                                          .collection(
+                                                            'video_calls',
+                                                          )
+                                                          .where(
+                                                            'patientId',
+                                                            isEqualTo:
+                                                                _currentUser
+                                                                    ?.uid,
+                                                          )
+                                                          .where(
+                                                            'doctorId',
+                                                            isEqualTo:
+                                                                selectedDoctorId,
+                                                          )
+                                                          .where(
+                                                            'status',
+                                                            isEqualTo:
+                                                                'immediate',
+                                                          )
+                                                          .get();
+                                                  if (existingImmediate
+                                                      .docs
+                                                      .isNotEmpty) {
                                                     ScaffoldMessenger.of(
                                                       context,
                                                     ).showSnackBar(
                                                       const SnackBar(
                                                         content: Text(
-                                                          'Immediate video call request sent!',
+                                                          'You already have an immediate video call request with this doctor.',
                                                         ),
                                                       ),
                                                     );
+                                                    setModalState(
+                                                      () =>
+                                                          isSubmitting = false,
+                                                    );
+                                                    return;
                                                   }
-                                                  setModalState(
-                                                    () => isSubmitting = false,
+                                                  await FirebaseFirestore
+                                                      .instance
+                                                      .collection('video_calls')
+                                                      .add({
+                                                        'patientId':
+                                                            _currentUser?.uid,
+                                                        'patientName':
+                                                            _patientName,
+                                                        'doctorId':
+                                                            selectedDoctorId,
+                                                        'doctorName':
+                                                            selectedDoctorName,
+                                                        'status': 'immediate',
+                                                        'createdAt':
+                                                            FieldValue.serverTimestamp(),
+                                                      });
+                                                  Navigator.of(context).pop();
+                                                  ScaffoldMessenger.of(
+                                                    context,
+                                                  ).showSnackBar(
+                                                    const SnackBar(
+                                                      content: Text(
+                                                        'Immediate video call request sent!',
+                                                      ),
+                                                    ),
                                                   );
-                                                });
+                                                }
+                                                setModalState(
+                                                  () => isSubmitting = false,
+                                                );
                                               },
                                     ),
                                     const SizedBox(height: 12),
@@ -451,7 +460,6 @@ class _PatientDashboardScreenState extends State<PatientDashboardScreen> {
                                                 setModalState(
                                                   () => isSubmitting = true,
                                                 );
-                                                // Select doctor
                                                 final doctors =
                                                     await FirebaseFirestore
                                                         .instance
@@ -476,10 +484,10 @@ class _PatientDashboardScreenState extends State<PatientDashboardScreen> {
                                                   );
                                                   return;
                                                 }
-                                                showDialog(
+                                                String? tempDoctorId;
+                                                await showDialog(
                                                   context: context,
                                                   builder: (ctx) {
-                                                    String? tempDoctorId;
                                                     return AlertDialog(
                                                       title: const Text(
                                                         'Select Doctor',
@@ -546,99 +554,170 @@ class _PatientDashboardScreenState extends State<PatientDashboardScreen> {
                                                       ],
                                                     );
                                                   },
-                                                ).then((_) async {
-                                                  if (selectedDoctorId !=
-                                                      null) {
-                                                    // Pick date
-                                                    final pickedDate =
-                                                        await showDatePicker(
-                                                          context: context,
-                                                          initialDate:
-                                                              DateTime.now(),
-                                                          firstDate:
-                                                              DateTime.now(),
-                                                          lastDate:
-                                                              DateTime.now().add(
-                                                                const Duration(
-                                                                  days: 365,
-                                                                ),
+                                                );
+                                                if (selectedDoctorId != null) {
+                                                  // Pick date
+                                                  final pickedDate =
+                                                      await showDatePicker(
+                                                        context: context,
+                                                        initialDate:
+                                                            DateTime.now(),
+                                                        firstDate:
+                                                            DateTime.now(),
+                                                        lastDate: DateTime.now()
+                                                            .add(
+                                                              const Duration(
+                                                                days: 365,
                                                               ),
-                                                        );
-                                                    if (pickedDate == null) {
-                                                      setModalState(
-                                                        () =>
-                                                            isSubmitting =
-                                                                false,
+                                                            ),
                                                       );
-                                                      return;
-                                                    }
-                                                    scheduledDate = pickedDate;
-                                                    // Pick time
-                                                    final pickedTime =
-                                                        await showTimePicker(
-                                                          context: context,
-                                                          initialTime:
-                                                              TimeOfDay.now(),
-                                                        );
-                                                    if (pickedTime == null) {
-                                                      setModalState(
-                                                        () =>
-                                                            isSubmitting =
-                                                                false,
+                                                  if (pickedDate == null) {
+                                                    setModalState(
+                                                      () =>
+                                                          isSubmitting = false,
+                                                    );
+                                                    return;
+                                                  }
+                                                  scheduledDate = pickedDate;
+                                                  // Pick time
+                                                  final pickedTime =
+                                                      await showTimePicker(
+                                                        context: context,
+                                                        initialTime:
+                                                            TimeOfDay.now(),
                                                       );
-                                                      return;
+                                                  if (pickedTime == null) {
+                                                    setModalState(
+                                                      () =>
+                                                          isSubmitting = false,
+                                                    );
+                                                    return;
+                                                  }
+                                                  scheduledTime = pickedTime;
+                                                  // Check for existing scheduled call
+                                                  final scheduledStart =
+                                                      DateTime(
+                                                        scheduledDate!.year,
+                                                        scheduledDate!.month,
+                                                        scheduledDate!.day,
+                                                        scheduledTime!.hour,
+                                                        scheduledTime!.minute,
+                                                      );
+                                                  final scheduledEnd =
+                                                      scheduledStart.add(
+                                                        const Duration(
+                                                          minutes: 30,
+                                                        ),
+                                                      );
+                                                  final existingScheduled =
+                                                      await FirebaseFirestore
+                                                          .instance
+                                                          .collection(
+                                                            'video_calls',
+                                                          )
+                                                          .where(
+                                                            'patientId',
+                                                            isEqualTo:
+                                                                _currentUser
+                                                                    ?.uid,
+                                                          )
+                                                          .where(
+                                                            'doctorId',
+                                                            isEqualTo:
+                                                                selectedDoctorId,
+                                                          )
+                                                          .where(
+                                                            'status',
+                                                            isEqualTo:
+                                                                'scheduled',
+                                                          )
+                                                          .get();
+                                                  bool conflict = false;
+                                                  for (var doc
+                                                      in existingScheduled
+                                                          .docs) {
+                                                    final data = doc.data();
+                                                    DateTime? existingStart;
+                                                    if (data['scheduledDateTime']
+                                                        is Timestamp) {
+                                                      existingStart =
+                                                          (data['scheduledDateTime']
+                                                                  as Timestamp)
+                                                              .toDate();
+                                                    } else if (data['scheduledDateTime']
+                                                        is DateTime) {
+                                                      existingStart =
+                                                          data['scheduledDateTime'];
                                                     }
-                                                    scheduledTime = pickedTime;
-
-                                                    // Schedule the video call
-                                                    await FirebaseFirestore
-                                                        .instance
-                                                        .collection(
-                                                          'video_calls',
-                                                        )
-                                                        .add({
-                                                          'patientId':
-                                                              _currentUser?.uid,
-                                                          'patientName':
-                                                              _patientName,
-                                                          'doctorId':
-                                                              selectedDoctorId,
-                                                          'doctorName':
-                                                              selectedDoctorName,
-                                                          'status': 'scheduled',
-                                                          'scheduledDateTime':
-                                                              Timestamp.fromDate(
-                                                                DateTime(
-                                                                  scheduledDate!
-                                                                      .year,
-                                                                  scheduledDate!
-                                                                      .month,
-                                                                  scheduledDate!
-                                                                      .day,
-                                                                  scheduledTime!
-                                                                      .hour,
-                                                                  scheduledTime!
-                                                                      .minute,
-                                                                ),
-                                                              ),
-                                                          'createdAt':
-                                                              FieldValue.serverTimestamp(),
-                                                        });
-                                                    Navigator.of(context).pop();
+                                                    if (existingStart != null) {
+                                                      final existingEnd =
+                                                          existingStart.add(
+                                                            const Duration(
+                                                              minutes: 30,
+                                                            ),
+                                                          );
+                                                      if (scheduledStart
+                                                              .isBefore(
+                                                                existingEnd,
+                                                              ) &&
+                                                          scheduledEnd.isAfter(
+                                                            existingStart,
+                                                          )) {
+                                                        conflict = true;
+                                                        break;
+                                                      }
+                                                    }
+                                                  }
+                                                  if (conflict) {
                                                     ScaffoldMessenger.of(
                                                       context,
                                                     ).showSnackBar(
                                                       const SnackBar(
                                                         content: Text(
-                                                          'Video call scheduled!',
+                                                          'You already have a scheduled video call that overlaps with this time.',
                                                         ),
                                                       ),
                                                     );
+                                                    setModalState(
+                                                      () =>
+                                                          isSubmitting = false,
+                                                    );
+                                                    return;
                                                   }
-                                                  setModalState(
-                                                    () => isSubmitting = false,
+                                                  await FirebaseFirestore
+                                                      .instance
+                                                      .collection('video_calls')
+                                                      .add({
+                                                        'patientId':
+                                                            _currentUser?.uid,
+                                                        'patientName':
+                                                            _patientName,
+                                                        'doctorId':
+                                                            selectedDoctorId,
+                                                        'doctorName':
+                                                            selectedDoctorName,
+                                                        'status': 'scheduled',
+                                                        'scheduledDateTime':
+                                                            Timestamp.fromDate(
+                                                              scheduledStart,
+                                                            ),
+                                                        'createdAt':
+                                                            FieldValue.serverTimestamp(),
+                                                      });
+                                                  Navigator.of(context).pop();
+                                                  ScaffoldMessenger.of(
+                                                    context,
+                                                  ).showSnackBar(
+                                                    const SnackBar(
+                                                      content: Text(
+                                                        'Video call scheduled!',
+                                                      ),
+                                                    ),
                                                   );
-                                                });
+                                                }
+                                                setModalState(
+                                                  () => isSubmitting = false,
+                                                );
                                               },
                                     ),
                                   ],

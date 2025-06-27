@@ -126,14 +126,6 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                   _buildProfileTile(context),
                   _buildDashboardTile(
                     context,
-                    title: 'View Appointments',
-                    icon: Icons.calendar_today,
-                    onTap: () {
-                      Navigator.pushNamed(context, '/doctor_appointments');
-                    },
-                  ),
-                  _buildDashboardTile(
-                    context,
                     title: 'Patient Records',
                     icon: Icons.folder_shared,
                     onTap: () {
