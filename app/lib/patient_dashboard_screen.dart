@@ -622,11 +622,6 @@ class _PatientDashboardScreenState extends State<PatientDashboardScreen> {
                                                                     ?.uid,
                                                           )
                                                           .where(
-                                                            'doctorId',
-                                                            isEqualTo:
-                                                                selectedDoctorId,
-                                                          )
-                                                          .where(
                                                             'status',
                                                             isEqualTo:
                                                                 'scheduled',

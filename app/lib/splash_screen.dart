@@ -22,8 +22,13 @@ class _SplashScreenState extends State<SplashScreen>
         _opacity = 1.0;
       });
     });
-    // Navigate after 3 seconds
-    Timer(const Duration(seconds: 3), () {
+    // Fade out before navigating (start fade out at 3.5s, navigate at 4s)
+    Future.delayed(const Duration(milliseconds: 3500), () {
+      setState(() {
+        _opacity = 0.0;
+      });
+    });
+    Timer(const Duration(seconds: 4), () {
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (context) => const OnboardingScreen()),
@@ -45,13 +50,13 @@ class _SplashScreenState extends State<SplashScreen>
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Image.asset('assets/images/splash_logo.png', height: 150),
+                Icon(Icons.health_and_safety, color: Colors.white, size: 64),
                 const SizedBox(height: 24),
-                const Text(
+                Text(
                   'Your Health App',
                   style: TextStyle(
                     color: Colors.white,
-                    fontSize: 28,
+                    fontSize: 32,
                     fontWeight: FontWeight.bold,
                     letterSpacing: 1.2,
                   ),
