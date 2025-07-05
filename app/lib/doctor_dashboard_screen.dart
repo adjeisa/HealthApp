@@ -18,12 +18,14 @@ class DoctorDashboardScreen extends StatefulWidget {
 
 class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
   String? fullName;
+  int _unreadMessages = 0;
 
   @override
   void initState() {
     super.initState();
     _loadDoctorName();
     _initFCM();
+    _listenForUnreadMessages();
   }
 
   Future<void> _loadDoctorName() async {
@@ -50,6 +52,21 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
         });
       }
     }
+  }
+
+  void _listenForUnreadMessages() {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+    FirebaseFirestore.instance
+        .collection('messages')
+        .where('doctorId', isEqualTo: user.uid)
+        .where('read', isEqualTo: false)
+        .snapshots()
+        .listen((snapshot) {
+          setState(() {
+            _unreadMessages = snapshot.docs.length;
+          });
+        });
   }
 
   Future<void> launchVideoCall(String url) async {
@@ -92,6 +109,86 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
     }
   }
 
+  Widget _buildDashboardCard({
+    required IconData icon,
+    required String title,
+    required Color backgroundColor,
+    required VoidCallback onTap,
+    int badgeCount = 0,
+    Color? iconColor,
+    Color? textColor,
+  }) {
+    final isProfile = title == 'Edit Profile';
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(20),
+      child: Stack(
+        children: [
+          Container(
+            height: 140,
+            width: double.infinity,
+            decoration: BoxDecoration(
+              color: backgroundColor,
+              borderRadius: BorderRadius.circular(20),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.grey.withOpacity(0.2),
+                  spreadRadius: 3,
+                  blurRadius: 6,
+                  offset: const Offset(0, 3),
+                ),
+              ],
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  icon,
+                  size: 48,
+                  color:
+                      iconColor ??
+                      (isProfile ? Colors.white : Colors.blue.shade700),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color:
+                        textColor ??
+                        (isProfile ? Colors.white : Colors.black87),
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
+          ),
+          if (badgeCount > 0)
+            Positioned(
+              right: 18,
+              top: 18,
+              child: Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: Colors.red,
+                  shape: BoxShape.circle,
+                ),
+                child: Text(
+                  badgeCount.toString(),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -113,164 +210,85 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
       ),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
-        child: Column(
+        child: GridView.count(
+          crossAxisCount: 2,
+          crossAxisSpacing: 16,
+          mainAxisSpacing: 16,
+          childAspectRatio: 1,
           children: [
-            const SizedBox(height: 8),
-            Expanded(
-              child: GridView.count(
-                crossAxisCount: 2,
-                mainAxisSpacing: 20,
-                crossAxisSpacing: 20,
-                children: [
-                  // Profile Tile
-                  _buildProfileTile(context),
-                  _buildDashboardTile(
-                    context,
-                    title: 'Patient Records',
-                    icon: Icons.folder_shared,
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const PatientRecordsScreen(),
-                        ),
-                      );
-                    },
+            _buildDashboardCard(
+              icon: Icons.person,
+              title: 'Edit Profile',
+              backgroundColor: Colors.blue.shade700,
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const ProfileScreen()),
+                );
+              },
+              iconColor: Colors.white,
+              textColor: Colors.white,
+            ),
+            _buildDashboardCard(
+              icon: Icons.folder_shared,
+              title: 'Patient Records',
+              backgroundColor: Colors.white,
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const PatientRecordsScreen(),
                   ),
-                  _buildDashboardTile(
-                    context,
-                    title: 'Video Calls',
-                    icon: Icons.video_call,
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const DoctorVideoCallsScreen(),
-                        ),
-                      );
-                    },
+                );
+              },
+              iconColor: Colors.blue.shade700,
+              textColor: Colors.black87,
+            ),
+            _buildDashboardCard(
+              icon: Icons.video_call,
+              title: 'Video Calls',
+              backgroundColor: Colors.white,
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const DoctorVideoCallsScreen(),
                   ),
-                  _buildDashboardTile(
-                    context,
-                    title: 'Emergency Alerts',
-                    icon: Icons.warning_amber_rounded,
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const EmergencyAlertsScreen(),
-                        ),
-                      );
-                    },
+                );
+              },
+              iconColor: Colors.blue.shade700,
+              textColor: Colors.black87,
+            ),
+            _buildDashboardCard(
+              icon: Icons.warning_amber_rounded,
+              title: 'Emergency Alerts',
+              backgroundColor: Colors.white,
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const EmergencyAlertsScreen(),
                   ),
-                  _buildDashboardTile(
-                    context,
-                    title: 'Chat with Patients',
-                    icon: Icons.chat,
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const PatientSelectionScreen(),
-                        ),
-                      );
-                    },
+                );
+              },
+              iconColor: Colors.redAccent,
+              textColor: Colors.black87,
+            ),
+            _buildDashboardCard(
+              icon: Icons.chat,
+              title: 'Chat with Patients',
+              backgroundColor: Colors.white,
+              badgeCount: _unreadMessages,
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const PatientSelectionScreen(),
                   ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildProfileTile(BuildContext context) {
-    return GestureDetector(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => const ProfileScreen()),
-        );
-      },
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(18),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.grey.withValues(alpha: 0.10),
-              blurRadius: 8,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            CircleAvatar(
-              radius: 28,
-              backgroundColor: Colors.blue.shade800,
-              child: Text(
-                (fullName != null && fullName!.isNotEmpty)
-                    ? fullName![0].toUpperCase()
-                    : 'D',
-                style: const TextStyle(
-                  fontSize: 28,
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            const Text(
-              'Edit Profile',
-              style: TextStyle(
-                fontSize: 16,
-                color: Color(0xFF2d3a4a),
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildDashboardTile(
-    BuildContext context, {
-    required String title,
-    required IconData icon,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.blue.shade700,
-          borderRadius: BorderRadius.circular(18),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.grey.withValues(alpha: 0.13),
-              blurRadius: 8,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, size: 48, color: Colors.white),
-            const SizedBox(height: 14),
-            Text(
-              title,
-              style: const TextStyle(
-                fontSize: 16,
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-                letterSpacing: 0.5,
-              ),
-              textAlign: TextAlign.center,
+                );
+              },
+              iconColor: Colors.blue.shade700,
+              textColor: Colors.black87,
             ),
           ],
         ),

@@ -16,7 +16,7 @@ import 'book_appointment_screen.dart';
 // import 'chat_with_doctor_screen.dart';
 // import 'chat_with_patient_screen.dart';
 import 'doctor_appointments_screen.dart';
-// import 'noti_service.dart';
+import 'noti_service.dart';
 
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   await Firebase.initializeApp();
@@ -29,7 +29,7 @@ void main() async {
   await Firebase.initializeApp();
 
   // Initialize local notifications
-  // await NotiService().init();
+  await NotiService().init();
 
   FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
 
@@ -58,7 +58,7 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      // navigatorKey: NotiService.navigatorKey,
+      navigatorKey: NotiService.navigatorKey,
       debugShowCheckedModeBanner: false,
       title: 'Medical App',
       theme: ThemeData(

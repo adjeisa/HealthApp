@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'noti_service.dart';
 
 class ChatWithPatientScreen extends StatefulWidget {
   final String patientId;
@@ -30,6 +31,11 @@ class _ChatWithPatientScreenState extends State<ChatWithPatientScreen> {
       'patientId': widget.patientId,
       'role': 'doctor',
     });
+    // Show local notification for sent message (for demo, normally for received)
+    NotiService().showNotification(
+      title: 'Message sent',
+      body: _controller.text.trim(),
+    );
     _controller.clear();
   }
 
