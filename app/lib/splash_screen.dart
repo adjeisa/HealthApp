@@ -53,12 +53,19 @@ class _SplashScreenState extends State<SplashScreen>
                 Icon(Icons.health_and_safety, color: Colors.white, size: 64),
                 const SizedBox(height: 24),
                 Text(
-                  'Your Health App',
+                  'Health Bridge',
                   style: TextStyle(
                     color: Colors.white,
-                    fontSize: 32,
+                    fontSize: 36,
                     fontWeight: FontWeight.bold,
-                    letterSpacing: 1.2,
+                    letterSpacing: 1.5,
+                    shadows: [
+                      Shadow(
+                        blurRadius: 8,
+                        color: Colors.black26,
+                        offset: Offset(2, 2),
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -66,8 +73,9 @@ class _SplashScreenState extends State<SplashScreen>
                   'Caring for you, always.',
                   style: TextStyle(
                     color: Colors.white70,
-                    fontSize: 16,
+                    fontSize: 18,
                     fontStyle: FontStyle.italic,
+                    letterSpacing: 1.1,
                   ),
                 ),
                 const SizedBox(height: 40),
