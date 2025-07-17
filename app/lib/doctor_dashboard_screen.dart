@@ -71,15 +71,234 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
 
   Future<void> launchVideoCall(String url) async {
     final uri = Uri.parse(url);
-    await launchUrl(uri, mode: LaunchMode.externalApplication).catchError((
-      error,
-    ) {
-      if (!mounted) return false;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not launch video call: $error')),
-      );
-      return false;
-    });
+    try {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Could not launch video call.')));
+    }
+  }
+
+  void _showPrescriptionDialog() async {
+    String? selectedPatientId;
+    String? selectedPatientName;
+    String medication = '';
+    bool useInterval = false;
+    int intervalHours = 6;
+    List<Map<String, dynamic>> timesAndDosages = [];
+    String intervalDosage = '';
+
+    // Fetch patients from appointments
+    final appointments =
+        await FirebaseFirestore.instance
+            .collection('appointments')
+            .where(
+              'doctorId',
+              isEqualTo: FirebaseAuth.instance.currentUser?.uid,
+            )
+            .get();
+    final patients = <String, String>{};
+    for (var doc in appointments.docs) {
+      final data = doc.data() as Map<String, dynamic>;
+      patients[data['patientId']] = data['patientName'] ?? 'Unknown';
+    }
+    if (patients.isEmpty) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('No patients found.')));
+      return;
+    }
+
+    await showDialog(
+      context: context,
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (ctx, setState) {
+            return AlertDialog(
+              title: const Text('Set Prescription'),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    DropdownButtonFormField<String>(
+                      decoration: const InputDecoration(labelText: 'Patient'),
+                      items:
+                          patients.entries.map((entry) {
+                            return DropdownMenuItem<String>(
+                              value: entry.key,
+                              child: Text(entry.value),
+                            );
+                          }).toList(),
+                      onChanged: (val) {
+                        setState(() {
+                          selectedPatientId = val;
+                          selectedPatientName = patients[val!] ?? 'Unknown';
+                        });
+                      },
+                    ),
+                    TextField(
+                      decoration: const InputDecoration(
+                        labelText: 'Medication',
+                      ),
+                      onChanged: (val) => medication = val,
+                    ),
+                    SwitchListTile(
+                      title: const Text('Use interval (e.g., every 6 hours)'),
+                      value: useInterval,
+                      onChanged: (val) {
+                        setState(() => useInterval = val);
+                      },
+                    ),
+                    if (useInterval) ...[
+                      TextField(
+                        decoration: const InputDecoration(
+                          labelText: 'Interval (hours)',
+                        ),
+                        keyboardType: TextInputType.number,
+                        onChanged: (val) {
+                          intervalHours = int.tryParse(val) ?? 6;
+                        },
+                      ),
+                      TextField(
+                        decoration: const InputDecoration(
+                          labelText: 'Dosage per interval',
+                        ),
+                        onChanged: (val) => intervalDosage = val,
+                      ),
+                    ] else ...[
+                      Column(
+                        children: [
+                          ...timesAndDosages.map(
+                            (td) => ListTile(
+                              title: Text(
+                                'Time: ${td['time'].format(context)}, Dosage: ${td['dosage']}',
+                              ),
+                              trailing: IconButton(
+                                icon: const Icon(Icons.delete),
+                                onPressed: () {
+                                  setState(() => timesAndDosages.remove(td));
+                                },
+                              ),
+                            ),
+                          ),
+                          ElevatedButton(
+                            onPressed: () async {
+                              final picked = await showTimePicker(
+                                context: context,
+                                initialTime: TimeOfDay.now(),
+                              );
+                              if (picked != null) {
+                                String dosage = '';
+                                await showDialog(
+                                  context: context,
+                                  builder: (ctx2) {
+                                    return AlertDialog(
+                                      title: const Text('Dosage for this time'),
+                                      content: TextField(
+                                        decoration: const InputDecoration(
+                                          labelText: 'Dosage',
+                                        ),
+                                        onChanged: (val) => dosage = val,
+                                      ),
+                                      actions: [
+                                        TextButton(
+                                          onPressed:
+                                              () => Navigator.of(ctx2).pop(),
+                                          child: const Text('Cancel'),
+                                        ),
+                                        ElevatedButton(
+                                          onPressed: () {
+                                            if (dosage.isNotEmpty) {
+                                              Navigator.of(ctx2).pop();
+                                            }
+                                          },
+                                          child: const Text('Set'),
+                                        ),
+                                      ],
+                                    );
+                                  },
+                                );
+                                if (dosage.isNotEmpty) {
+                                  setState(
+                                    () => timesAndDosages.add({
+                                      'time': picked,
+                                      'dosage': dosage,
+                                    }),
+                                  );
+                                }
+                              }
+                            },
+                            child: const Text('Add Time & Dosage'),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(ctx).pop(),
+                  child: const Text('Cancel'),
+                ),
+                ElevatedButton(
+                  onPressed: () async {
+                    if (selectedPatientId == null ||
+                        medication.isEmpty ||
+                        (useInterval
+                            ? intervalDosage.isEmpty
+                            : timesAndDosages.isEmpty)) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Please fill all fields.'),
+                        ),
+                      );
+                      return;
+                    }
+                    // Save prescription
+                    final now = DateTime.now();
+                    Map<String, dynamic> prescriptionData = {
+                      'doctorId': FirebaseAuth.instance.currentUser?.uid,
+                      'doctorName': fullName ?? 'Doctor',
+                      'patientId': selectedPatientId,
+                      'patientName': selectedPatientName,
+                      'medication': medication,
+                      'createdAt': Timestamp.now(),
+                    };
+                    if (useInterval) {
+                      prescriptionData['intervalHours'] = intervalHours;
+                      prescriptionData['intervalDosage'] = intervalDosage;
+                    } else {
+                      prescriptionData['timesAndDosages'] =
+                          timesAndDosages.map((td) {
+                            final t = td['time'] as TimeOfDay;
+                            return {
+                              'hour': t.hour,
+                              'minute': t.minute,
+                              'dosage': td['dosage'],
+                            };
+                          }).toList();
+                    }
+                    await FirebaseFirestore.instance
+                        .collection('prescriptions')
+                        .add(prescriptionData);
+                    if (!mounted) return;
+                    Navigator.of(ctx).pop();
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Prescription set!')),
+                    );
+                  },
+                  child: const Text('Set'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
   }
 
   Future<void> _logout(BuildContext context) async {
@@ -288,6 +507,14 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                 );
               },
               iconColor: Colors.blue.shade700,
+              textColor: Colors.black87,
+            ),
+            _buildDashboardCard(
+              icon: Icons.medication,
+              title: 'Set Prescription',
+              backgroundColor: Colors.white,
+              onTap: _showPrescriptionDialog,
+              iconColor: Colors.green,
               textColor: Colors.black87,
             ),
           ],

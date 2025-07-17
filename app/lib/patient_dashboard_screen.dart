@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'patient_profile_screen.dart';
 import 'my_video_calls_screen.dart';
+import 'noti_service.dart';
 
 class PatientDashboardScreen extends StatefulWidget {
   const PatientDashboardScreen({super.key});
@@ -19,12 +20,14 @@ class _PatientDashboardScreenState extends State<PatientDashboardScreen> {
   bool _emergencySent = false;
   DateTime? _lastEmergencyTime;
   int _unreadMessages = 0;
+  List<Map<String, dynamic>> _prescriptions = [];
 
   @override
   void initState() {
     super.initState();
     _fetchPatientName();
     _listenForUnreadMessages();
+    _fetchPrescriptionsAndScheduleNotifications();
   }
 
   Future<void> _fetchPatientName() async {
@@ -43,11 +46,45 @@ class _PatientDashboardScreenState extends State<PatientDashboardScreen> {
     }
   }
 
+  Future<void> _fetchPrescriptionsAndScheduleNotifications() async {
+    if (_currentUser == null) return;
+    final snap =
+        await FirebaseFirestore.instance
+            .collection('prescriptions')
+            .where('patientId', isEqualTo: _currentUser.uid)
+            .get();
+    final List<Map<String, dynamic>> prescriptions = [];
+    for (var doc in snap.docs) {
+      final data = doc.data();
+      prescriptions.add(data);
+      // Schedule notification for prescription time
+      if (data['time'] != null) {
+        DateTime? time;
+        if (data['time'] is Timestamp) {
+          time = (data['time'] as Timestamp).toDate();
+        } else if (data['time'] is DateTime) {
+          time = data['time'];
+        }
+        if (time != null && time.isAfter(DateTime.now())) {
+          await NotiService().scheduleNotification(
+            id: time.millisecondsSinceEpoch % 100000,
+            title: 'Prescription Reminder',
+            body: 'Take ${data['medication']} (${data['dosage']})',
+            scheduledTime: time,
+          );
+        }
+      }
+    }
+    setState(() {
+      _prescriptions = prescriptions;
+    });
+  }
+
   void _listenForUnreadMessages() {
     if (_currentUser == null) return;
     FirebaseFirestore.instance
         .collection('messages')
-        .where('patientId', isEqualTo: _currentUser!.uid)
+        .where('patientId', isEqualTo: _currentUser.uid)
         .where('read', isEqualTo: false)
         .snapshots()
         .listen((snapshot) {
@@ -288,6 +325,120 @@ class _PatientDashboardScreenState extends State<PatientDashboardScreen> {
                 );
               },
               iconColor: const Color(0xFF4e8ef7),
+              textColor: Colors.black87,
+            ),
+            _buildDashboardCard(
+              icon: Icons.medication,
+              title: 'My Prescriptions',
+              backgroundColor: Colors.white,
+              onTap: () {
+                showModalBottomSheet(
+                  context: context,
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(20),
+                    ),
+                  ),
+                  builder: (ctx) {
+                    return Padding(
+                      padding: const EdgeInsets.all(20.0),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Prescriptions',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 18,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          if (_prescriptions.isEmpty)
+                            const Text('No prescriptions found.'),
+                          ..._prescriptions.map((p) {
+                            return Card(
+                              margin: const EdgeInsets.symmetric(vertical: 6),
+                              child: Padding(
+                                padding: const EdgeInsets.all(8.0),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        const Icon(
+                                          Icons.medication,
+                                          color: Colors.blue,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Text(
+                                            p['medication'] ?? '',
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 16,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      'Prescribed by: ${p['doctorName'] ?? ''}',
+                                      style: const TextStyle(fontSize: 13),
+                                    ),
+                                    if (p['timesAndDosages'] != null &&
+                                        p['timesAndDosages'] is List) ...[
+                                      const SizedBox(height: 8),
+                                      const Text(
+                                        'Dosage Schedule:',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                      ...List<Widget>.from(
+                                        (p['timesAndDosages'] as List).map((
+                                          td,
+                                        ) {
+                                          final hour = td['hour'] ?? 0;
+                                          final minute = td['minute'] ?? 0;
+                                          final dosage = td['dosage'] ?? '';
+                                          final timeStr = TimeOfDay(
+                                            hour: hour,
+                                            minute: minute,
+                                          ).format(context);
+                                          return Padding(
+                                            padding: const EdgeInsets.symmetric(
+                                              vertical: 2.0,
+                                            ),
+                                            child: Text(
+                                              'Time: $timeStr, Dosage: $dosage',
+                                            ),
+                                          );
+                                        }),
+                                      ),
+                                    ] else if (p['intervalHours'] != null &&
+                                        p['intervalDosage'] != null) ...[
+                                      const SizedBox(height: 8),
+                                      Text(
+                                        'Take ${p['intervalDosage']} every ${p['intervalHours']} hours',
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            );
+                          }).toList(),
+                        ],
+                      ),
+                    );
+                  },
+                );
+              },
+              iconColor: Colors.blue.shade700,
               textColor: Colors.black87,
             ),
             _buildDashboardCard(

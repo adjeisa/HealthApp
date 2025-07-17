@@ -31,22 +31,24 @@ void main() async {
   // Initialize local notifications
   await NotiService().init();
 
+  // Request notification permission for Android 13+ and iOS
+  await FirebaseMessaging.instance.requestPermission();
+
   FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
 
   // Listen for foreground messages
   FirebaseMessaging.onMessage.listen((RemoteMessage message) {
-    // final notification = message.notification;
-    // final data = message.data;
-    // if (notification != null) {
-    //   NotiService().showNotification(
-    //     title: notification.title ?? data['senderName'] ?? 'New Message',
-    //     body: notification.body ?? data['text'] ?? '',
-    //     payload:
-    //         data['chatType'] == 'doctor'
-    //             ? 'doctor:${data['doctorId']}:${data['doctorName']}'
-    //             : 'patient:${data['patientId']}:${data['doctorId']}',
-    //   );
-    // }
+    final notification = message.notification;
+    final data = message.data;
+    // Show notification for received messages in foreground
+    NotiService().showNotification(
+      title: notification?.title ?? data['senderName'] ?? 'New Message',
+      body: notification?.body ?? data['text'] ?? '',
+      payload:
+          data['chatType'] == 'doctor'
+              ? 'doctor:${data['doctorId']}:${data['doctorName']}'
+              : 'patient:${data['patientId']}:${data['doctorId']}',
+    );
   });
 
   runApp(const MyApp());

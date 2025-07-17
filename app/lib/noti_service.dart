@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:timezone/timezone.dart' as tz;
+import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 class NotiService {
@@ -13,6 +15,7 @@ class NotiService {
       GlobalKey<NavigatorState>();
 
   Future<void> init() async {
+    tzdata.initializeTimeZones();
     const AndroidInitializationSettings androidInitSettings =
         AndroidInitializationSettings('@mipmap/ic_launcher');
     const DarwinInitializationSettings iosInitSettings =
@@ -84,6 +87,25 @@ class NotiService {
         ),
         iOS: DarwinNotificationDetails(badgeNumber: badgeCount),
       ),
+    );
+  }
+
+  Future<void> scheduleNotification({
+    required int id,
+    required String title,
+    required String body,
+    required DateTime scheduledTime,
+  }) async {
+    await flutterLocalNotificationsPlugin.zonedSchedule(
+      id,
+      title,
+      body,
+      tz.TZDateTime.from(scheduledTime, tz.local),
+      _notificationDetails(),
+      androidAllowWhileIdle: true,
+      uiLocalNotificationDateInterpretation:
+          UILocalNotificationDateInterpretation.absoluteTime,
+      matchDateTimeComponents: DateTimeComponents.time,
     );
   }
 }
