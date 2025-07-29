@@ -21,7 +21,7 @@ import 'noti_service.dart';
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   await Firebase.initializeApp();
   // Handle background message here
-  print('Handling a background message: ${message.messageId}');
+  debugPrint('Handling a background message: ${message.messageId}');
 }
 
 void main() async {
@@ -114,11 +114,11 @@ class MyApp extends StatelessWidget {
         '/book_appointment': (_) => const BookAppointmentScreen(),
         '/my_appointments': (_) => const MyAppointmentsScreen(),
         // '/chat_with_doctor':
-        //     (context) => ChatWithDoctorScreen(
-        //       doctorId: '', // TODO: Provide actual doctorId here
-        //       doctorName: '', // TODO: Provide actual doctorName here
-        //       // patientId: '', // <-- Add this line (provide actual patientId)
-        //     ),
+        //   (context) => ChatWithDoctorScreen(
+        //     doctorId: actualDoctorId, // <-- Pass the real doctorId here
+        //     doctorName: actualDoctorName, // <-- Pass the real doctorName here
+        //     patientId: actualPatientId, // <-- Optionally pass patientId if needed
+        //   ),
         '/doctor_appointments': (_) => const DoctorAppointmentsScreen(),
       },
     );

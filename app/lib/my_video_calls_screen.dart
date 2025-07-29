@@ -51,51 +51,130 @@ class MyVideoCallsScreen extends StatelessWidget {
                   .toList();
           return ListView.builder(
             itemCount: calls.length,
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
             itemBuilder: (context, idx) {
               final call = calls[idx];
-              final isApproved =
-                  call.status == 'approved' || call.status == 'started';
-              final isCompleted = call.status == 'completed';
-              final isRejected = call.status == 'rejected';
-              return Card(
-                margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                child: ListTile(
-                  leading: Icon(
-                    call.status == 'immediate'
-                        ? Icons.flash_on
-                        : Icons.schedule,
-                    color: Colors.blue,
+              Color cardColor;
+              switch (call.status) {
+                case 'pending':
+                case 'scheduled':
+                  cardColor = Colors.orange.shade50;
+                  break;
+                case 'immediate':
+                  cardColor = Colors.blue.shade50;
+                  break;
+                case 'approved':
+                case 'started':
+                  cardColor = Colors.lightBlue.shade50;
+                  break;
+                case 'completed':
+                  cardColor = Colors.green.shade50;
+                  break;
+                case 'rejected':
+                  cardColor = Colors.red.shade50;
+                  break;
+                default:
+                  cardColor = Colors.grey.shade100;
+              }
+              Widget trailingWidget;
+              if ((call.status == 'approved' || call.status == 'started') &&
+                  call.meetingUrl != null) {
+                trailingWidget = ElevatedButton(
+                  onPressed: () => _joinCall(context, call.meetingUrl!),
+                  child: const Text('Join'),
+                  style: ElevatedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 8,
+                    ),
+                    textStyle: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
                   ),
-                  title: Text(call.doctorName),
-                  subtitle: Column(
+                );
+              } else if (call.status == 'completed') {
+                trailingWidget = const Text(
+                  'Completed',
+                  style: TextStyle(
+                    color: Colors.green,
+                    fontWeight: FontWeight.bold,
+                  ),
+                );
+              } else if (call.status == 'rejected') {
+                trailingWidget = const Text(
+                  'Rejected',
+                  style: TextStyle(
+                    color: Colors.red,
+                    fontWeight: FontWeight.bold,
+                  ),
+                );
+              } else if (call.status == 'pending' ||
+                  call.status == 'scheduled') {
+                trailingWidget = const Text(
+                  'Pending',
+                  style: TextStyle(
+                    color: Colors.orange,
+                    fontWeight: FontWeight.bold,
+                  ),
+                );
+              } else {
+                trailingWidget = const SizedBox.shrink();
+              }
+              return Card(
+                elevation: 1,
+                margin: const EdgeInsets.symmetric(vertical: 10),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                color: cardColor,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 18,
+                    horizontal: 18,
+                  ),
+                  child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      Icon(
                         call.status == 'immediate'
-                            ? 'Immediate call'
-                            : 'Scheduled: \\${call.scheduledDateTime != null ? call.scheduledDateTime.toString() : ''}',
+                            ? Icons.flash_on
+                            : Icons.schedule,
+                        color: Colors.blue,
+                        size: 34,
                       ),
-                      Text('Status: \\${call.status}'),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              call.doctorName,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 17,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              call.status == 'immediate'
+                                  ? 'Immediate call'
+                                  : 'Scheduled: ${call.scheduledDateTime != null ? call.scheduledDateTime.toString() : ''}',
+                              style: const TextStyle(
+                                fontSize: 14,
+                                color: Colors.black54,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      if (trailingWidget != null) trailingWidget,
                     ],
                   ),
-                  trailing:
-                      isApproved && call.meetingUrl != null && !isCompleted
-                          ? ElevatedButton(
-                            onPressed:
-                                () => _joinCall(context, call.meetingUrl!),
-                            child: const Text('Join'),
-                          )
-                          : isCompleted
-                          ? const Text(
-                            'Completed',
-                            style: TextStyle(color: Colors.green),
-                          )
-                          : isRejected
-                          ? const Text(
-                            'Rejected',
-                            style: TextStyle(color: Colors.red),
-                          )
-                          : null,
                 ),
               );
             },

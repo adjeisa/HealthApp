@@ -27,7 +27,7 @@ class SelectDoctorScreen extends StatelessWidget {
             itemCount: docs.length,
             itemBuilder: (context, idx) {
               final data = docs[idx].data() as Map<String, dynamic>;
-              final isAvailable = data['available'] == true;
+              // Always show available
               return Card(
                 margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 child: ListTile(
@@ -39,10 +39,9 @@ class SelectDoctorScreen extends StatelessWidget {
                         color: Color(0xFF4e8ef7),
                         size: 40,
                       ),
-                      CircleAvatar(
+                      const CircleAvatar(
                         radius: 7,
-                        backgroundColor:
-                            isAvailable ? Colors.green : Colors.red,
+                        backgroundColor: Colors.green,
                       ),
                     ],
                   ),
@@ -52,10 +51,10 @@ class SelectDoctorScreen extends StatelessWidget {
                     children: [
                       Text(data['specialization'] ?? ''),
                       const SizedBox(height: 2),
-                      Text(
-                        isAvailable ? 'Available to chat' : 'Offline',
+                      const Text(
+                        'Available to chat',
                         style: TextStyle(
-                          color: isAvailable ? Colors.green : Colors.red,
+                          color: Colors.green,
                           fontWeight: FontWeight.w500,
                           fontSize: 13,
                         ),

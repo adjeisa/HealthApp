@@ -1,3 +1,4 @@
+import 'package:app/doctor_appointments_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -42,7 +43,6 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
   Future<void> _initFCM() async {
     FirebaseMessaging messaging = FirebaseMessaging.instance;
     await messaging.requestPermission();
-    // Optionally: Save the FCM token to Firestore for this doctor
     String? token = await messaging.getToken();
     if (token != null) {
       final uid = FirebaseAuth.instance.currentUser?.uid;
@@ -77,18 +77,20 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text('Could not launch video call.')));
+      ).showSnackBar(const SnackBar(content: Text('Could not launch video call.')));
     }
   }
 
-  void _showPrescriptionDialog() async {
+  Future<void> _showPrescriptionDialog() async {
     String? selectedPatientId;
     String? selectedPatientName;
     String medication = '';
     bool useInterval = false;
     int intervalHours = 6;
+    int intervalTimes = 1;
     List<Map<String, dynamic>> timesAndDosages = [];
     String intervalDosage = '';
+    DateTime? dailyEndDate;
 
     // Fetch patients from appointments
     final appointments =
@@ -99,9 +101,10 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
               isEqualTo: FirebaseAuth.instance.currentUser?.uid,
             )
             .get();
+    if (!mounted) return;
     final patients = <String, String>{};
     for (var doc in appointments.docs) {
-      final data = doc.data() as Map<String, dynamic>;
+      final data = doc.data();
       patients[data['patientId']] = data['patientName'] ?? 'Unknown';
     }
     if (patients.isEmpty) {
@@ -125,13 +128,12 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                   children: [
                     DropdownButtonFormField<String>(
                       decoration: const InputDecoration(labelText: 'Patient'),
-                      items:
-                          patients.entries.map((entry) {
-                            return DropdownMenuItem<String>(
-                              value: entry.key,
-                              child: Text(entry.value),
-                            );
-                          }).toList(),
+                      items: patients.entries.map((entry) {
+                        return DropdownMenuItem<String>(
+                          value: entry.key,
+                          child: Text(entry.value),
+                        );
+                      }).toList(),
                       onChanged: (val) {
                         setState(() {
                           selectedPatientId = val;
@@ -164,6 +166,15 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                       ),
                       TextField(
                         decoration: const InputDecoration(
+                          labelText: 'Number of times',
+                        ),
+                        keyboardType: TextInputType.number,
+                        onChanged: (val) {
+                          intervalTimes = int.tryParse(val) ?? 1;
+                        },
+                      ),
+                      TextField(
+                        decoration: const InputDecoration(
                           labelText: 'Dosage per interval',
                         ),
                         onChanged: (val) => intervalDosage = val,
@@ -171,67 +182,86 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                     ] else ...[
                       Column(
                         children: [
-                          ...timesAndDosages.map(
-                            (td) => ListTile(
-                              title: Text(
-                                'Time: ${td['time'].format(context)}, Dosage: ${td['dosage']}',
-                              ),
-                              trailing: IconButton(
-                                icon: const Icon(Icons.delete),
-                                onPressed: () {
-                                  setState(() => timesAndDosages.remove(td));
-                                },
-                              ),
-                            ),
-                          ),
                           ElevatedButton(
+                            child: const Text('Add Time & Dosage'),
                             onPressed: () async {
-                              final picked = await showTimePicker(
-                                context: context,
+                              // Add a time and dosage entry
+                              TimeOfDay? pickedTime = await showTimePicker(
+                                context: ctx,
                                 initialTime: TimeOfDay.now(),
                               );
-                              if (picked != null) {
-                                String dosage = '';
+                              if (pickedTime != null) {
+                                TextEditingController dosageController = TextEditingController();
                                 await showDialog(
-                                  context: context,
-                                  builder: (ctx2) {
+                                  context: ctx,
+                                  builder: (dosageCtx) {
                                     return AlertDialog(
-                                      title: const Text('Dosage for this time'),
+                                      title: const Text('Enter Dosage'),
                                       content: TextField(
+                                        controller: dosageController,
                                         decoration: const InputDecoration(
                                           labelText: 'Dosage',
                                         ),
-                                        onChanged: (val) => dosage = val,
                                       ),
                                       actions: [
                                         TextButton(
-                                          onPressed:
-                                              () => Navigator.of(ctx2).pop(),
+                                          onPressed: () => Navigator.of(dosageCtx).pop(),
                                           child: const Text('Cancel'),
                                         ),
                                         ElevatedButton(
                                           onPressed: () {
-                                            if (dosage.isNotEmpty) {
-                                              Navigator.of(ctx2).pop();
+                                            if (dosageController.text.trim().isNotEmpty) {
+                                              setState(() {
+                                                timesAndDosages.add({
+                                                  'time': pickedTime,
+                                                  'dosage': dosageController.text.trim(),
+                                                });
+                                              });
+                                              Navigator.of(dosageCtx).pop();
                                             }
                                           },
-                                          child: const Text('Set'),
+                                          child: const Text('Add'),
                                         ),
                                       ],
                                     );
                                   },
                                 );
-                                if (dosage.isNotEmpty) {
-                                  setState(
-                                    () => timesAndDosages.add({
-                                      'time': picked,
-                                      'dosage': dosage,
-                                    }),
-                                  );
-                                }
                               }
                             },
-                            child: const Text('Add Time & Dosage'),
+                          ),
+                          ...timesAndDosages.map((td) {
+                            final t = td['time'] as TimeOfDay;
+                            return ListTile(
+                              title: Text('Time: ${t.format(ctx)}, Dosage: ${td['dosage']}'),
+                              trailing: IconButton(
+                                icon: const Icon(Icons.delete, color: Colors.red),
+                                onPressed: () {
+                                  setState(() {
+                                    timesAndDosages.remove(td);
+                                  });
+                                },
+                              ),
+                            );
+                          }).toList(),
+                          ListTile(
+                            title: const Text('Select End Date'),
+                            subtitle: Text(dailyEndDate == null
+                                ? 'No date selected'
+                                : '${dailyEndDate!.toLocal()}'.split(' ')[0]),
+                            trailing: const Icon(Icons.calendar_today),
+                            onTap: () async {
+                              final picked = await showDatePicker(
+                                context: ctx,
+                                initialDate: DateTime.now().add(const Duration(days: 1)),
+                                firstDate: DateTime.now(),
+                                lastDate: DateTime.now().add(const Duration(days: 365)),
+                              );
+                              if (picked != null) {
+                                setState(() {
+                                  dailyEndDate = picked;
+                                });
+                              }
+                            },
                           ),
                         ],
                       ),
@@ -249,8 +279,8 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                     if (selectedPatientId == null ||
                         medication.isEmpty ||
                         (useInterval
-                            ? intervalDosage.isEmpty
-                            : timesAndDosages.isEmpty)) {
+                            ? intervalDosage.isEmpty || intervalTimes < 1
+                            : timesAndDosages.isEmpty || dailyEndDate == null)) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
                           content: Text('Please fill all fields.'),
@@ -258,8 +288,6 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                       );
                       return;
                     }
-                    // Save prescription
-                    final now = DateTime.now();
                     Map<String, dynamic> prescriptionData = {
                       'doctorId': FirebaseAuth.instance.currentUser?.uid,
                       'doctorName': fullName ?? 'Doctor',
@@ -271,6 +299,10 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                     if (useInterval) {
                       prescriptionData['intervalHours'] = intervalHours;
                       prescriptionData['intervalDosage'] = intervalDosage;
+                      prescriptionData['intervalTimes'] = intervalTimes;
+                      final now = DateTime.now();
+                      final endDate = now.add(Duration(hours: intervalHours * intervalTimes));
+                      prescriptionData['endDate'] = Timestamp.fromDate(endDate);
                     } else {
                       prescriptionData['timesAndDosages'] =
                           timesAndDosages.map((td) {
@@ -281,6 +313,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                               'dosage': td['dosage'],
                             };
                           }).toList();
+                      prescriptionData['endDate'] = Timestamp.fromDate(dailyEndDate!);
                     }
                     await FirebaseFirestore.instance
                         .collection('prescriptions')
@@ -304,26 +337,25 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
   Future<void> _logout(BuildContext context) async {
     final shouldLogout = await showDialog<bool>(
       context: context,
-      builder:
-          (context) => AlertDialog(
-            title: const Text('Confirm Logout'),
-            content: const Text('Are you sure you want to logout?'),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(false),
-                child: const Text('Cancel'),
-              ),
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(true),
-                child: const Text('Logout'),
-              ),
-            ],
+      builder: (context) => AlertDialog(
+        title: const Text('Confirm Logout'),
+        content: const Text('Are you sure you want to logout?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
           ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Logout'),
+          ),
+        ],
+      ),
     );
 
     if (shouldLogout == true) {
       await FirebaseAuth.instance.signOut();
-      if (!context.mounted) return;
+      if (!mounted) return;
       Navigator.of(context).pushNamedAndRemoveUntil('/login', (route) => false);
     }
   }
@@ -365,8 +397,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                   icon,
                   size: 48,
                   color:
-                      iconColor ??
-                      (isProfile ? Colors.white : Colors.blue.shade700),
+                      iconColor ?? (isProfile ? Colors.white : Colors.blue.shade700),
                 ),
                 const SizedBox(height: 12),
                 Text(
@@ -374,9 +405,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.bold,
-                    color:
-                        textColor ??
-                        (isProfile ? Colors.white : Colors.black87),
+                    color: textColor ?? (isProfile ? Colors.white : Colors.black87),
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -389,7 +418,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
               top: 18,
               child: Container(
                 padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
+                decoration: const BoxDecoration(
                   color: Colors.red,
                   shape: BoxShape.circle,
                 ),
@@ -465,7 +494,7 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
             ),
             _buildDashboardCard(
               icon: Icons.video_call,
-              title: 'Video Calls',
+              title: 'TeleHealth',
               backgroundColor: Colors.white,
               onTap: () {
                 Navigator.push(
@@ -478,19 +507,19 @@ class _DoctorDashboardScreenState extends State<DoctorDashboardScreen> {
               iconColor: Colors.blue.shade700,
               textColor: Colors.black87,
             ),
-            _buildDashboardCard(
-              icon: Icons.warning_amber_rounded,
-              title: 'Emergency Alerts',
+             _buildDashboardCard(
+              icon: Icons.home_filled,
+              title: 'In-Person Appointments',
               backgroundColor: Colors.white,
               onTap: () {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (_) => const EmergencyAlertsScreen(),
+                    builder: (_) => const DoctorAppointmentsScreen(),
                   ),
                 );
               },
-              iconColor: Colors.redAccent,
+              iconColor: Colors.blue.shade700,
               textColor: Colors.black87,
             ),
             _buildDashboardCard(

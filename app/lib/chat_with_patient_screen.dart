@@ -81,7 +81,42 @@ class _ChatWithPatientScreenState extends State<ChatWithPatientScreen> {
                           color: isMe ? Colors.blue[100] : Colors.grey[200],
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: Text(data['text'] ?? ''),
+                        child: GestureDetector(
+                          onLongPress: () {
+                            showModalBottomSheet(
+                              context: context,
+                              builder: (ctx) {
+                                return SafeArea(
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      ListTile(
+                                        leading: Icon(
+                                          Icons.delete,
+                                          color: Colors.red,
+                                        ),
+                                        title: Text('Delete Message'),
+                                        onTap: () async {
+                                          Navigator.pop(ctx);
+                                          await FirebaseFirestore.instance
+                                              .collection('messages')
+                                              .doc(docs[idx].id)
+                                              .delete();
+                                        },
+                                      ),
+                                      ListTile(
+                                        leading: Icon(Icons.cancel),
+                                        title: Text('Cancel'),
+                                        onTap: () => Navigator.pop(ctx),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              },
+                            );
+                          },
+                          child: Text(data['text'] ?? ''),
+                        ),
                       ),
                     );
                   },

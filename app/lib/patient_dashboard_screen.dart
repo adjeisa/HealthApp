@@ -1,3 +1,5 @@
+import 'package:app/PatientBookAppointmentScreen.dart';
+import 'package:app/doctor_inpersonappoinment.dart';
 import 'package:app/doctor_selection_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -325,6 +327,21 @@ class _PatientDashboardScreenState extends State<PatientDashboardScreen> {
                 );
               },
               iconColor: const Color(0xFF4e8ef7),
+              textColor: Colors.black87,
+            ),
+            _buildDashboardCard(
+              icon: Icons.event_available,
+              title: 'In-Person Appointments',
+              backgroundColor: Colors.white,
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const PatientBookAppointmentScreen(),
+                  ),
+                );
+              },
+              iconColor: Colors.deepPurple,
               textColor: Colors.black87,
             ),
             _buildDashboardCard(
@@ -902,6 +919,23 @@ class _PatientDashboardScreenState extends State<PatientDashboardScreen> {
                           (_) => PatientProfileScreen(
                             patientId: _currentUser!.uid,
                           ),
+                    ),
+                  );
+                }
+              },
+              iconColor: Colors.white,
+              textColor: Colors.white,
+            ),
+            _buildDashboardCard(
+              icon: Icons.book_online,
+              title: 'Schedule Appointment',
+              backgroundColor: const Color.fromARGB(255, 74, 210, 25),
+              onTap: () {
+                if (_currentUser != null) {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => DoctorAppointmentsScreen(),
                     ),
                   );
                 }

@@ -9,6 +9,8 @@ class VideoCallRequest {
   final String
   status; // pending, approved, rejected, immediate, scheduled, started, completed
   final String? meetingUrl;
+   final String? reason;
+    final String? additionalInfo;
   final DateTime? scheduledDateTime;
   final DateTime createdAt;
 
@@ -20,6 +22,8 @@ class VideoCallRequest {
     required this.doctorName,
     required this.status,
     this.meetingUrl,
+     this.reason,
+     this.additionalInfo,
     this.scheduledDateTime,
     required this.createdAt,
   });

@@ -102,7 +102,7 @@ class NotiService {
       body,
       tz.TZDateTime.from(scheduledTime, tz.local),
       _notificationDetails(),
-      androidAllowWhileIdle: true,
+      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
       uiLocalNotificationDateInterpretation:
           UILocalNotificationDateInterpretation.absoluteTime,
       matchDateTimeComponents: DateTimeComponents.time,

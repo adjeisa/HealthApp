@@ -102,22 +102,58 @@ class _ChatWithDoctorScreenState extends State<ChatWithDoctorScreen> {
                       itemBuilder: (ctx, idx) {
                         final data = docs[idx].data() as Map<String, dynamic>;
                         final isMe = data['userId'] == user?.uid;
-                        return Align(
-                          alignment:
-                              isMe
-                                  ? Alignment.centerRight
-                                  : Alignment.centerLeft,
-                          child: Container(
-                            margin: const EdgeInsets.symmetric(
-                              vertical: 4,
-                              horizontal: 8,
+                        return GestureDetector(
+                          onLongPress: () {
+                            showModalBottomSheet(
+                              context: context,
+                              builder: (ctx) {
+                                return SafeArea(
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      ListTile(
+                                        leading: Icon(
+                                          Icons.delete,
+                                          color: Colors.red,
+                                        ),
+                                        title: Text('Delete Message'),
+                                        onTap: () async {
+                                          Navigator.pop(ctx);
+                                          await FirebaseFirestore.instance
+                                              .collection('messages')
+                                              .doc(docs[idx].id)
+                                              .delete();
+                                        },
+                                      ),
+                                      ListTile(
+                                        leading: Icon(Icons.cancel),
+                                        title: Text('Cancel'),
+                                        onTap: () => Navigator.pop(ctx),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              },
+                            );
+                          },
+                          child: Align(
+                            alignment:
+                                isMe
+                                    ? Alignment.centerRight
+                                    : Alignment.centerLeft,
+                            child: Container(
+                              margin: const EdgeInsets.symmetric(
+                                vertical: 4,
+                                horizontal: 8,
+                              ),
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color:
+                                    isMe ? Colors.blue[100] : Colors.grey[200],
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Text(data['text'] ?? ''),
                             ),
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: isMe ? Colors.blue[100] : Colors.grey[200],
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Text(data['text'] ?? ''),
                           ),
                         );
                       },

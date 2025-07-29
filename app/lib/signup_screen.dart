@@ -70,7 +70,7 @@ class _SignupScreenState extends State<SignupScreen> {
       );
 
       final userData = {
-        'id': cred.user!.uid, // Add this line
+        'id': cred.user!.uid,
         'fullName': _nameController.text.trim(),
         'email': _emailController.text.trim(),
         'userType': _selectedUserType,
@@ -92,6 +92,26 @@ class _SignupScreenState extends State<SignupScreen> {
           .collection('users')
           .doc(cred.user!.uid)
           .set(userData);
+
+      // If doctor, also create a document in the 'doctors' collection
+      if (_selectedUserType == 'Doctor') {
+        await FirebaseFirestore.instance
+            .collection('doctors')
+            .doc(cred.user!.uid)
+            .set({
+              'id': cred.user!.uid,
+              'name': _nameController.text.trim(),
+              'email': _emailController.text.trim(),
+              'specialization': _selectedSpecialty ?? '',
+              'createdAt': FieldValue.serverTimestamp(),
+            });
+      }
+
+      // Explicitly log in the user after signup (redundant if already signed in, but ensures session)
+      await FirebaseAuth.instance.signInWithEmailAndPassword(
+        email: _emailController.text.trim(),
+        password: _passwordController.text.trim(),
+      );
 
       if (!mounted) return;
       if (_selectedUserType == 'Patient') {
@@ -351,7 +371,10 @@ class _SignupScreenState extends State<SignupScreen> {
                 child:
                     _isLoading
                         ? const CircularProgressIndicator(color: Colors.white)
-                        : const Text('Sign Up', style: TextStyle(fontSize: 18)),
+                        : const Text(
+                          'Sign Up',
+                          style: TextStyle(color: Colors.white),
+                        ),
               ),
             ),
           ],
