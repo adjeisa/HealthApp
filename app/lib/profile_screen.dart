@@ -228,15 +228,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                     const SizedBox(height: 30),
 
-                    // Dark Mode Switch
-                    SwitchListTile(
-                      title: const Text('Dark Mode'),
-                      value: Theme.of(context).brightness == Brightness.dark,
-                      onChanged: (val) {
-                        themeModeNotifier.value =
-                            val ? ThemeMode.dark : ThemeMode.light;
-                      },
-                    ),
+                    // Dark Mode
                   ],
                 ),
               ),

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+/*import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 class EmergencyAlertsScreen extends StatelessWidget {
@@ -51,3 +51,4 @@ class EmergencyAlertsScreen extends StatelessWidget {
     );
   }
 }
+*/

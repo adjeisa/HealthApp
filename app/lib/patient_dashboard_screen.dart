@@ -287,7 +287,7 @@ class _PatientDashboardScreenState extends State<PatientDashboardScreen> {
           IconButton(
             icon: const Icon(Icons.logout),
             onPressed: () => _logout(context),
-          ),
+          ),/*
           Padding(
             padding: const EdgeInsets.only(right: 10),
             child: ElevatedButton.icon(
@@ -305,7 +305,7 @@ class _PatientDashboardScreenState extends State<PatientDashboardScreen> {
               ),
             ),
           ),
-        ],
+       */ ],
       ),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
@@ -928,7 +928,7 @@ class _PatientDashboardScreenState extends State<PatientDashboardScreen> {
             ),
             _buildDashboardCard(
               icon: Icons.book_online,
-              title: 'Schedule Appointment',
+              title: 'Scheduled Appointment',
               backgroundColor: const Color.fromARGB(255, 74, 210, 25),
               onTap: () {
                 if (_currentUser != null) {
